@@ -5,16 +5,36 @@ import SwiftUI
 /// зі слів-плиток (правильні токени + кілька приманок з інших речень
 /// категорії) — той самий механізм, що й у PuzzleExerciseView/SentenceBuilderView
 /// для звичайних слів.
+///
+/// Чергою керує TranslationExerciseFlowViewModel (той самий підхід, що й у
+/// LevelSectionView/SentenceChoiceExerciseView): неправильна відповідь
+/// забирає серце й повертається в кінець черги, а при 0 сердець — показує
+/// той самий ліміт-шит і виходить. Прогрес (resumingIds/onExit/onProgress)
+/// теж зберігається так само, як в інших вправах категорії.
 struct TranslationExerciseFlowView: View {
-    let exercises: [TranslationExercise]
+    @State private var viewModel: TranslationExerciseFlowViewModel
+    @State private var didFinishOrExit = false
+    @State private var showHeartsLimitSheet = false
     let categoryId: String
     let audioPlayer: AudioPlayer
     var onComplete: () -> Void = {}
+    var onExit: ([String]) -> Void = { _ in }
+    /// Викликається одразу після КОЖНОЇ відповіді — щоб прогрес зберігався
+    /// миттєво, а не лише при явному виході (інакше губиться, якщо
+    /// застосунок завершиться системою на екрані "Закінчились серця").
+    var onProgress: ([String]) -> Void = { _ in }
 
-    @Environment(\.dismiss) private var dismiss
-    @State private var currentIndex = 0
-    @State private var correctCount = 0
-    @State private var isFinished = false
+    private let exercises: [TranslationExercise]
+
+    init(exercises: [TranslationExercise], categoryId: String, resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void = {}, onExit: @escaping ([String]) -> Void = { _ in }, onProgress: @escaping ([String]) -> Void = { _ in }) {
+        self.exercises = exercises
+        _viewModel = State(wrappedValue: TranslationExerciseFlowViewModel(exercises: exercises, resumingIds: resumingIds))
+        self.categoryId = categoryId
+        self.audioPlayer = audioPlayer
+        self.onComplete = onComplete
+        self.onExit = onExit
+        self.onProgress = onProgress
+    }
 
     /// Пул усіх слів з answerTokens усіх вправ категорії — джерело приманок.
     private var allTokensPool: [String] {
@@ -28,69 +48,66 @@ struct TranslationExerciseFlowView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Button { dismiss() } label: { Image(systemName: "xmark") }
-                if !isFinished {
-                    ProgressView(value: Double(currentIndex), total: Double(exercises.count))
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-
-            if isFinished {
-                resultView
-            } else if let exercise = exercises[safe: currentIndex] {
-                SentenceBuilderView(
-                    title: "Translate the sentence into English",
-                    promptText: exercise.nativeText,
-                    correctTokens: exercise.answerTokens,
-                    decoys: decoys(for: exercise),
-                    categoryId: categoryId,
-                    audioPlayer: audioPlayer,
-                    audioText: exercise.answerText,
-                    audioAssetName: exercise.audioAsset,
-                    onAnswer: { isCorrect in
-                        if isCorrect { correctCount += 1 }
-                        advance()
+        Group {
+            if let exercise = viewModel.currentExercise {
+                VStack(spacing: 16) {
+                    HStack {
+                        Button { exit() } label: { Image(systemName: "xmark") }
+                        ProgressView(value: viewModel.progress)
+                        HStack(spacing: 4) {
+                            Image(systemName: "heart.fill").foregroundStyle(.red)
+                            Text(HeartsManager.shared.isUnlimited ? "∞" : "\(HeartsManager.shared.hearts)").font(AppFont.interBold(17)).lineLimit(1).minimumScaleFactor(0.7)
+                        }
                     }
-                )
-                .id(exercise.id)
+                    .padding(.horizontal, 20)
+
+                    SentenceBuilderView(
+                        title: "Переклади речення на англійську",
+                        promptText: exercise.nativeText,
+                        correctTokens: exercise.answerTokens,
+                        decoys: decoys(for: exercise),
+                        categoryId: categoryId,
+                        audioPlayer: audioPlayer,
+                        audioText: exercise.answerText,
+                        audioAssetName: exercise.audioAsset,
+                        onAnswer: { handleAnswer($0) }
+                    )
+                    .id("\(exercise.id)_\(viewModel.attemptToken)")
+                    Spacer()
+                }
+                .padding(.top, 24)
             } else {
-                ProgressView()
+                // Остання вправа вже пройдена — секція завершується і
+                // fullScreenCover от-от закриється; показуємо порожній
+                // екран замість "голого" заголовка з прогресом/серцями.
+                Color.clear
             }
         }
-        .padding(.top, 24)
-    }
-
-    private func advance() {
-        if currentIndex + 1 < exercises.count {
-            currentIndex += 1
-        } else {
-            isFinished = true
-            onComplete()
+        .onDisappear { exit() }
+        .sheet(isPresented: $showHeartsLimitSheet, onDismiss: { exit() }) {
+            LimitReachedSheetView(kind: .hearts)
         }
     }
 
-    private var resultView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: correctCount == exercises.count ? "star.fill" : "checkmark.circle.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(.yellow)
-            Text("Done!").font(.appTitleL).lineLimit(1).minimumScaleFactor(0.7)
-            Text("Correct: \(correctCount) of \(exercises.count)")
-                .font(.appBodyRegular)
-                .foregroundStyle(.secondary)
-            Button("Close") { dismiss() }
-                .buttonStyle(.primary)
-                .padding(.top, 8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private func finish() {
+        guard !didFinishOrExit else { return }
+        didFinishOrExit = true
+        onComplete()
     }
-}
 
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
+    private func exit() {
+        guard !didFinishOrExit else { return }
+        didFinishOrExit = true
+        onExit(viewModel.remainingIds)
+    }
+
+    private func handleAnswer(_ isCorrect: Bool) {
+        viewModel.answer(isCorrect: isCorrect)
+        onProgress(viewModel.remainingIds)
+        if viewModel.isFinished {
+            finish()
+        } else if !HeartsManager.shared.canPractice {
+            showHeartsLimitSheet = true
+        }
     }
 }

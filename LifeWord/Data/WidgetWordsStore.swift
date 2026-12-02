@@ -8,6 +8,18 @@ struct WidgetWordEntry: Codable, Identifiable {
     let term: String
     let translation: String
     let imageAsset: String
+    /// Орієнтовна вимова слова українськими буквами (напр. "елам клок") —
+    /// для новачків, яким ще важко читати IPA-транскрипцію. Може бути
+    /// порожнім для старих збережених даних (поле опційне саме для цього).
+    let transcriptionUk: String?
+
+    init(id: String, term: String, translation: String, imageAsset: String, transcriptionUk: String? = nil) {
+        self.id = id
+        self.term = term
+        self.translation = translation
+        self.imageAsset = imageAsset
+        self.transcriptionUk = transcriptionUk
+    }
 }
 
 /// Спільне сховище між застосунком і віджетом через App Group —

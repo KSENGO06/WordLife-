@@ -5,6 +5,10 @@ import SwiftUI
 /// зі startWordId), вибір теми — її огляд вправ, як і раніше.
 struct AllWordsView: View {
     @State private var viewModel: AllWordsViewModel
+    // Кеш id слів, позначених "вже знаю" — локальний @State, щоб тап по
+    // зірочці одразу перемальовував рядок (KnownWordsStore сам по собі не
+    // Observable, як і CategoryProgressStore/HintsManager в інших екранах).
+    @State private var knownWordIds: Set<String> = KnownWordsStore.knownIds()
 
     private let getWordsUseCase: GetWordsUseCase
     private let getSceneUseCase: GetSceneUseCase
@@ -66,8 +70,8 @@ struct AllWordsView: View {
 
     private var screenHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Dictionary").font(.appTitleL)
-            Text("\(viewModel.totalWordsCount) words in \(viewModel.categories.count) topics")
+            Text("Словник").font(.appTitleL)
+            Text("\(viewModel.totalWordsCount) слів у \(viewModel.categories.count) темах")
                 .font(.appBodySmall)
                 .foregroundStyle(.secondary)
         }
@@ -78,7 +82,7 @@ struct AllWordsView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Search words", text: $viewModel.searchText)
+            TextField("Пошук слів", text: $viewModel.searchText)
                 .font(.appBodyRegular)
                 .autocorrectionDisabled()
             if isSearching {
@@ -101,13 +105,13 @@ struct AllWordsView: View {
     private var learnedSummaryCard: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("LEARNED")
+                Text("ВИВЧЕНО")
                     .font(.appLabel)
                     .foregroundStyle(.white.opacity(0.85))
                 Text("\(viewModel.learnedWordsCount)")
                     .font(AppFont.playfairBold(36))
                     .foregroundStyle(.white)
-                Text("of \(viewModel.totalWordsCount) words")
+                Text("з \(viewModel.totalWordsCount) слів")
                     .font(.appCaption)
                     .foregroundStyle(.white.opacity(0.85))
             }
@@ -133,7 +137,7 @@ struct AllWordsView: View {
 
     private var topicsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("Topics")
+            sectionLabel("Теми")
             LazyVStack(spacing: 10) {
                 ForEach(viewModel.topicsProgress) { progress in
                     topicRow(progress)
@@ -157,7 +161,7 @@ struct AllWordsView: View {
                         .font(.appBodyRegular)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Text("\(progress.learnedCount) of \(progress.wordCount) words")
+                    Text("\(progress.learnedCount) з \(progress.wordCount) слів")
                         .font(.appCaption)
                         .foregroundStyle(.secondary)
                     GeometryReader { geo in
@@ -203,7 +207,7 @@ struct AllWordsView: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.appDisplay).foregroundStyle(.secondary)
-            Text("Nothing found").font(.appHeadline).foregroundStyle(.secondary)
+            Text("Нічого не знайдено").font(.appHeadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
@@ -212,34 +216,58 @@ struct AllWordsView: View {
     @ViewBuilder
     private func wordRow(_ word: Word) -> some View {
         let category = viewModel.category(for: word)
-        NavigationLink {
-            if let category {
-                WordCardsView(categoryId: category.id, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, startWordId: word.id)
+        HStack(spacing: 8) {
+            NavigationLink {
+                if let category {
+                    WordCardsView(categoryId: category.id, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, startWordId: word.id)
+                } else {
+                    EmptyView()
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(word.term).font(.appHeadline)
+                        Text(word.translation).font(.appBodySmall).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if let category {
+                        Text(category.name.replacingOccurrences(of: "Phrasal Verbs: ", with: ""))
+                            .font(.appCaption2)
+                            .foregroundStyle(Color.appAccent)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Capsule().fill(Color.appAccent.opacity(0.12)))
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(category == nil)
+
+            knownToggleButton(for: word)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    /// Зірочка "я вже знаю це слово" — тап одразу перемикає позначку
+    /// (KnownWordsStore) і більше не показує слово у вправах його категорії.
+    private func knownToggleButton(for word: Word) -> some View {
+        let isKnown = knownWordIds.contains(word.id)
+        return Button {
+            KnownWordsStore.setKnown(!isKnown, for: word.id)
+            if isKnown {
+                knownWordIds.remove(word.id)
             } else {
-                EmptyView()
+                knownWordIds.insert(word.id)
             }
         } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(word.term).font(.appHeadline)
-                    Text(word.translation).font(.appBodySmall).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                if let category {
-                    Text(category.name.replacingOccurrences(of: "Phrasal Verbs: ", with: ""))
-                        .font(.appCaption2)
-                        .foregroundStyle(Color.appAccent)
-                        .lineLimit(1)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.appAccent.opacity(0.12)))
-                }
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+            Image(systemName: isKnown ? "star.fill" : "star")
+                .font(.system(size: 18))
+                .foregroundStyle(isKnown ? Color.yellow : Color(.systemGray3))
+                .frame(width: 32, height: 32)
         }
         .buttonStyle(.plain)
-        .disabled(category == nil)
     }
 
     // MARK: - Навігація з теми (просто перелік слів цієї категорії, без сцени/вправ)
@@ -271,6 +299,7 @@ private struct CategoryWordsListView: View {
     let words: [Word]
     let getWordsUseCase: GetWordsUseCase
     let audioPlayer: AudioPlayer
+    @State private var knownWordIds: Set<String> = KnownWordsStore.knownIds()
 
     var body: some View {
         ScrollView {
@@ -287,21 +316,43 @@ private struct CategoryWordsListView: View {
     }
 
     private func wordRow(_ word: Word) -> some View {
-        NavigationLink {
-            WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, startWordId: word.id)
-        } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(word.term).font(.appHeadline)
-                    Text(word.translation).font(.appBodySmall).foregroundStyle(.secondary)
+        HStack(spacing: 8) {
+            NavigationLink {
+                WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, startWordId: word.id)
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(word.term).font(.appHeadline)
+                        Text(word.translation).font(.appBodySmall).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.appAccent)
                 }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.appAccent)
             }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+            .buttonStyle(.plain)
+
+            knownToggleButton(for: word)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    private func knownToggleButton(for word: Word) -> some View {
+        let isKnown = knownWordIds.contains(word.id)
+        return Button {
+            KnownWordsStore.setKnown(!isKnown, for: word.id)
+            if isKnown {
+                knownWordIds.remove(word.id)
+            } else {
+                knownWordIds.insert(word.id)
+            }
+        } label: {
+            Image(systemName: isKnown ? "star.fill" : "star")
+                .font(.system(size: 18))
+                .foregroundStyle(isKnown ? Color.yellow : Color(.systemGray3))
+                .frame(width: 32, height: 32)
         }
         .buttonStyle(.plain)
     }

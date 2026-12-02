@@ -15,17 +15,40 @@ final class HeartsManager {
     private let lastLossKey = "hearts.lastLossAt"
 
     /// true, поки діє підписка — серця тоді не витрачаються.
-    var isUnlimited: Bool { PremiumManager.shared.isPremium }
+    var isUnlimited: Bool { PremiumManager.shared.hasFullAccess }
 
     var hearts: Int { Self.maxHearts - heartsLost }
+
+    /// Чи можна зараз практикуватись — безкінечна підписка/промокод, АБО
+    /// лишились реальні серця. Усі екрани вправ мають гейтити вхід/показ
+    /// банера "закінчились серця" через ЦЕ, а не через голий `hearts == 0` —
+    /// інакше людина з безкінечним доступом, у якої лічильник серць раніше
+    /// (до підписки/промокоду) дійшов до нуля, бачить банер і навіть не може
+    /// зайти у вправу, хоч вгорі показано "♥ ∞".
+    var canPractice: Bool { isUnlimited || hearts > 0 }
 
     private init() {
         heartsLost = UserDefaults.standard.integer(forKey: heartsKey)
         lastLossAt = UserDefaults.standard.object(forKey: lastLossKey) as? Date
         regenerateIfNeeded()
-        #if DEBUG
-        debugResetHearts()
-        #endif
+        startAutoRegenLoop()
+    }
+
+    /// Фонова перевірка раз на секунду, поки застосунок активний — без
+    /// цього `heartsLost`/`lastLossAt` лишались "застиглими" від моменту
+    /// останнього виклику `loseHeart()`/`refresh()`, тож навіть коли час
+    /// очікування вже минув, `hearts` і `timeUntilNextHeart` продовжували
+    /// показувати старі (нульові) значення, поки хтось вручну не викликав
+    /// regenerateIfNeeded() — наприклад, перезапуском застосунку.
+    private func startAutoRegenLoop() {
+        Task {
+            while true {
+                try? await Task.sleep(for: .seconds(1))
+                await MainActor.run { [weak self] in
+                    self?.regenerateIfNeeded()
+                }
+            }
+        }
     }
 
     func loseHeart() {

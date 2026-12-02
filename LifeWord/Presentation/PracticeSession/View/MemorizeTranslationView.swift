@@ -8,7 +8,7 @@ struct MemorizeTranslationView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                ExerciseTitleLabel(text: "Memorize the translation")
+                ExerciseTitleLabel(text: "Запам’ятай переклад")
                 Spacer()
             }
 
@@ -54,7 +54,7 @@ struct MemorizeTranslationView: View {
 
             Spacer()
 
-            Button("Shuffle") {
+            Button("Перемішати") {
                 onContinue()
             }
             .buttonStyle(.primary)

@@ -14,13 +14,12 @@ struct CategoryOverviewView: View {
     // MARK: - Розмітка хотспотів (DEBUG-інструмент)
     // Показуємо тільки коли реально додаємо нову категорію з хотспотами —
     // на 1 поставити тут true, розмітити, повернути на false.
-    private let showMarkingTool = false
+    private let showMarkingTool = true
     @State private var isMarkingMode = false
     @State private var placedHotspots: [String: CGPoint] = [:] // wordId -> (x,y) 0...1
     @State private var pendingTapPoint: CGPoint? = nil
     @State private var showWordPicker = false
     @State private var wordSearch = ""
-
     init(categoryId: String, categoryName: String, getWordsUseCase: GetWordsUseCase, getSceneUseCase: GetSceneUseCase, getSentencesUseCase: GetSentenceExercisesUseCase, getSentenceChoicesUseCase: GetSentenceChoiceExercisesUseCase, audioPlayer: AudioPlayer) {
         self.categoryId = categoryId
         self.categoryName = categoryName
@@ -67,7 +66,7 @@ struct CategoryOverviewView: View {
                         let displayWidth = imageSize.width * scale
                         let displayHeight = imageSize.height * scale
                         let offsetX = (geo.size.width - displayWidth) / 2
-                        let offsetY: CGFloat = 0 // фото приколоте до самого верху — без зазору під заголовком
+                        let offsetY: CGFloat = geo.safeAreaInsets.top + 60 // фото опускаємо нижче статус-бару, щоб верх фото був видний
                         // Хотспот не має ховатись під заголовком/кнопкою "назад" зверху —
                         // якщо його збережена координата потрапляє в цю зону, опускаємо його нижче.
                         let headerSafeY = geo.safeAreaInsets.top + 50
@@ -87,6 +86,7 @@ struct CategoryOverviewView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                                .offset(y: offsetY)
                                 .gesture(
                                     SpatialTapGesture().onEnded { value in
                                         guard isMarkingMode else { return }
@@ -149,9 +149,17 @@ struct CategoryOverviewView: View {
 
                                 VStack(spacing: 12) {
                                     NavigationLink {
-                                        WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer)
+                                        WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, practiceDestination: {
+                                            AnyView(CategoryPracticeView(
+                                                categoryId: categoryId,
+                                                categoryName: categoryName,
+                                                getWordsUseCase: getWordsUseCase,
+                                                getSentencesUseCase: getSentencesUseCase,
+                                                getSentenceChoicesUseCase: getSentenceChoicesUseCase,
+                                                audioPlayer: audioPlayer))
+                                        })
                                     } label: {
-                                        Text("Learn words")
+                                        Text("Вивчити слова")
                                     }
                                     .buttonStyle(.primary)
                                     NavigationLink {
@@ -163,14 +171,14 @@ struct CategoryOverviewView: View {
                                             getSentenceChoicesUseCase: getSentenceChoicesUseCase,
                                             audioPlayer: audioPlayer)
                                     } label: {
-                                        Text("Practice words")
+                                        Text("Практика слів")
                                     }
                                     .buttonStyle(.secondary)
                                 }
                             }
                             .padding()
 
-                            #if DEBUG
+                            #if DEV_TOOLS
                             if showMarkingTool {
                                 markingPanel
                                     .padding()
@@ -185,7 +193,10 @@ struct CategoryOverviewView: View {
 
             headerOverlay
         }
-        .task { await viewModel.load() }
+        .task {
+            await viewModel.load()
+            SeenCategoriesManager.shared.markSeen(categoryId)
+        }
         .sheet(isPresented: $showWordPicker) {
             NavigationStack {
                 List(filteredWords) { word in
@@ -289,7 +300,7 @@ struct CategoryOverviewView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    #if DEBUG
+    #if DEV_TOOLS
     /// DEBUG-only панель розмітки: перемикач режиму, підказка, яке слово зараз ставимо,
     /// і кнопки копіювання/скидання. Прибирається з релізної збірки автоматично.
     private var markingPanel: some View {

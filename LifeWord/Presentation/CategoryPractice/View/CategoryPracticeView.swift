@@ -35,21 +35,21 @@ struct CategoryPracticeView: View {
             VStack(alignment: .leading, spacing: 22) {
                 header
 
-                if HeartsManager.shared.hearts == 0 {
+                if !HeartsManager.shared.canPractice {
                     heartsBanner
                 }
 
-                sectionBlock(title: "Warm-up") {
+                sectionBlock(title: "Розігрів") {
                     ForEach(PracticeSectionType.allCases) { section in
                         sectionRow(.practice(section), title: section.title, subtitle: section.subtitle)
                     }
                 }
-                sectionBlock(title: "Level 1") {
+                sectionBlock(title: "Рівень 1") {
                     ForEach(LevelSectionType.level1Cases) { section in
                         sectionRow(.level(1, section), title: section.title, subtitle: section.subtitle)
                     }
                 }
-                sectionBlock(title: "Level 2") {
+                sectionBlock(title: "Рівень 2") {
                     ForEach(LevelSectionType.level2Cases) { section in
                         sectionRow(.level(2, section), title: section.title, subtitle: section.subtitle)
                     }
@@ -63,7 +63,12 @@ struct CategoryPracticeView: View {
         .task {
             await viewModel.load()
             ActivityManager.shared.recordCategoryOpened(id: viewModel.categoryId, name: categoryName, isPhrasal: false)
-            if let resumeSection, activeSection == nil {
+            // Картка "Продовжити" на головному екрані відкриває вправу напряму,
+            // минаючи звичайну перевірку в sectionRow (canEnter) — без цієї
+            // умови можна було вийти з вправи при 0 сердець, вийти з категорії
+            // і через "Продовжити" зайти знову й пройти ще один раунд, скільки
+            // завгодно разів. Тепер авто-відкриття теж дивиться на серця.
+            if let resumeSection, activeSection == nil, HeartsManager.shared.canPractice {
                 activeSection = resumeSection
             }
         }
@@ -99,7 +104,7 @@ struct CategoryPracticeView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .foregroundStyle(.white)
-                        Text("\(viewModel.words.count) words")
+                        Text("\(viewModel.words.count) слів")
                             .font(.appBodySmall)
                             .foregroundStyle(.white.opacity(0.85))
                     }
@@ -117,7 +122,7 @@ struct CategoryPracticeView: View {
                     }
                 }
                 .frame(height: 6)
-                Text("\(viewModel.completedSectionsCount) / \(viewModel.totalSectionsCount) exercises done")
+                Text("\(viewModel.completedSectionsCount) / \(viewModel.totalSectionsCount) вправ виконано")
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
             }
@@ -130,23 +135,23 @@ struct CategoryPracticeView: View {
             HStack {
                 Image(systemName: "heart.slash.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Out of hearts")
+                    Text("Закінчились серця")
                         .font(.appBodySmall)
                     if let interval = HeartsManager.shared.timeUntilNextHeart {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text("Next heart in \(formattedCountdown(HeartsManager.shared.timeUntilNextHeart ?? interval))")
+                            Text("Наступне серце через \(formattedCountdown(HeartsManager.shared.timeUntilNextHeart ?? interval))")
                                 .font(.appCaption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 Spacer()
-                #if DEBUG
+                #if DEV_TOOLS
                 Button("Reset (DEBUG)") { HeartsManager.shared.debugResetHearts() }
                     .font(.appCaption)
                 #endif
             }
-            Button("Buy subscription — unlimited hearts") {
+            Button("Купити підписку — необмежені серця") {
                 showPaywall = true
             }
             .buttonStyle(.secondary)
@@ -179,7 +184,7 @@ struct CategoryPracticeView: View {
     private func sectionRow(_ section: FlatSection, title: String, subtitle: String) -> some View {
         let structurallyUnlocked = viewModel.isUnlocked(section) && !viewModel.isLoading
         let completed = viewModel.isCompleted(section)
-        let canEnter = structurallyUnlocked && HeartsManager.shared.hearts > 0
+        let canEnter = structurallyUnlocked && HeartsManager.shared.canPractice
         let fraction = viewModel.progressFraction(for: section)
 
         if canEnter {
@@ -252,17 +257,24 @@ struct CategoryPracticeView: View {
     private func destinationView(for section: FlatSection) -> some View {
         switch section {
         case .practice(.checkNative):
-            TranslationCheckView(words: viewModel.words, direction: .englishToUkrainian, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) })
+            TranslationCheckView(words: viewModel.words, direction: .englishToUkrainian, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) }, onProgress: { ids in handleProgress(section, remainingIds: ids) })
         case .practice(.checkTarget):
-            TranslationCheckView(words: viewModel.words, direction: .ukrainianToEnglish, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) })
+            TranslationCheckView(words: viewModel.words, direction: .ukrainianToEnglish, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) }, onProgress: { ids in handleProgress(section, remainingIds: ids) })
         case .practice(.matching):
             MatchingSectionView(words: viewModel.words, audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { handleExit(section, remainingIds: nil) })
         case .level(_, .sentenceChoice):
-            SentenceChoiceSectionView(exercises: viewModel.sentenceChoices, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) })
+            SentenceChoiceSectionView(exercises: viewModel.sentenceChoices, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) }, onProgress: { ids in handleProgress(section, remainingIds: ids) })
         case .level(let level, let levelSection):
             let sentences = level == 1 ? viewModel.sentencesLevel1 : viewModel.sentencesLevel2
-            LevelSectionView(sentences: sentences, sectionType: levelSection, categoryId: viewModel.categoryId, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) })
+            LevelSectionView(sentences: sentences, sectionType: levelSection, categoryId: viewModel.categoryId, resumingIds: viewModel.remainingIds(for: section), audioPlayer: audioPlayer, onComplete: { handleComplete(section) }, onExit: { ids in handleExit(section, remainingIds: ids) }, onProgress: { ids in handleProgress(section, remainingIds: ids) })
         }
+    }
+
+    /// Зберігає прогрес одразу після кожної відповіді в вправі (не лише при
+    /// виході з неї) — захист від втрати прогресу, якщо застосунок
+    /// завершиться системою, поки відкритий екран "Закінчились серця".
+    private func handleProgress(_ section: FlatSection, remainingIds: [String]) {
+        viewModel.saveProgress(remainingIds, for: section)
     }
 
     private func handleComplete(_ section: FlatSection) {
@@ -271,7 +283,7 @@ struct CategoryPracticeView: View {
         case .practice(let s): viewModel.markCompleted(s)
         case .level(let level, let s): viewModel.markCompleted(level: level, s)
         }
-        let next = HeartsManager.shared.hearts > 0 ? viewModel.nextUnlockedSection(after: section) : nil
+        let next = HeartsManager.shared.canPractice ? viewModel.nextUnlockedSection(after: section) : nil
         // Не відкриваємо наступну вправу одразу й не через фіксовану затримку —
         // чекаємо onDismiss у fullScreenCover, щоб анімація закриття встигла довершитись.
         pendingNextSection = next

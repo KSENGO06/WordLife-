@@ -22,8 +22,11 @@ struct PhrasalCategoryPracticeView: View {
         self.audioPlayer = audioPlayer
         // Перехід з картки "Продовжити" на головному — одразу відкриваємо
         // вправу, на якій зупинились (дані вже передані готовими, тож не
-        // треба чекати на завантаження, як у звичайній категорії).
-        _activeSection = State(wrappedValue: resumeSection)
+        // треба чекати на завантаження, як у звичайній категорії). Але тільки
+        // якщо є серця — інакше це був би той самий обхід ліміту, що й у
+        // звичайних категоріях: вийти й знову зайти через "Продовжити".
+        let canResume = HeartsManager.shared.canPractice
+        _activeSection = State(wrappedValue: canResume ? resumeSection : nil)
     }
 
     private var progress: Double {
@@ -35,7 +38,7 @@ struct PhrasalCategoryPracticeView: View {
             VStack(alignment: .leading, spacing: 22) {
                 header
 
-                if HeartsManager.shared.hearts == 0 {
+                if !HeartsManager.shared.canPractice {
                     heartsBanner
                 }
 
@@ -81,7 +84,7 @@ struct PhrasalCategoryPracticeView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .foregroundStyle(.white)
-                        Text("\(viewModel.words.count) verbs")
+                        Text("\(viewModel.words.count) дієслів")
                             .font(.appBodySmall)
                             .foregroundStyle(.white.opacity(0.85))
                     }
@@ -99,7 +102,7 @@ struct PhrasalCategoryPracticeView: View {
                     }
                 }
                 .frame(height: 6)
-                Text("\(viewModel.completedSections.count) / \(PhrasalSectionType.allCases.count) exercises done")
+                Text("\(viewModel.completedSections.count) / \(PhrasalSectionType.allCases.count) вправ виконано")
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
             }
@@ -112,23 +115,23 @@ struct PhrasalCategoryPracticeView: View {
             HStack {
                 Image(systemName: "heart.slash.fill").foregroundStyle(.red)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Out of hearts")
+                    Text("Закінчились серця")
                         .font(.appBodySmall)
                     if let interval = HeartsManager.shared.timeUntilNextHeart {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text("Next heart in \(formattedCountdown(HeartsManager.shared.timeUntilNextHeart ?? interval))")
+                            Text("Наступне серце через \(formattedCountdown(HeartsManager.shared.timeUntilNextHeart ?? interval))")
                                 .font(.appCaption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
                 Spacer()
-                #if DEBUG
+                #if DEV_TOOLS
                 Button("Reset (DEBUG)") { HeartsManager.shared.debugResetHearts() }
                     .font(.appCaption)
                 #endif
             }
-            Button("Buy subscription — unlimited hearts") {
+            Button("Купити підписку — необмежені серця") {
                 showPaywall = true
             }
             .buttonStyle(.secondary)
@@ -147,10 +150,9 @@ struct PhrasalCategoryPracticeView: View {
     private func sectionRow(_ section: PhrasalSectionType) -> some View {
         let structurallyUnlocked = viewModel.isUnlocked(section)
         let completed = viewModel.isCompleted(section)
-        // translateBuild і clozeText не витрачають серця (вони не в системі HeartsManager),
-        // тож серця блокують вхід тільки в перевірку слів і мечинг.
-        let needsHearts = section == .checkNative || section == .checkTarget || section == .matching
-        let canEnter = structurallyUnlocked && (!needsHearts || HeartsManager.shared.hearts > 0)
+        // Усі секції витрачають серця (зокрема переклад і текст з пропусками),
+        // тож без сердець вхід закритий у будь-яку з них.
+        let canEnter = structurallyUnlocked && HeartsManager.shared.canPractice
 
         if canEnter {
             Button { activeSection = section } label: {
@@ -221,7 +223,8 @@ struct PhrasalCategoryPracticeView: View {
                 resumingIds: viewModel.remainingIds(for: section),
                 audioPlayer: audioPlayer,
                 onComplete: { handleComplete(section) },
-                onExit: { ids in handleExit(section, remainingIds: ids) }
+                onExit: { ids in handleExit(section, remainingIds: ids) },
+                onProgress: { ids in handleProgress(section, remainingIds: ids) }
             )
         case .checkTarget:
             TranslationCheckView(
@@ -230,7 +233,8 @@ struct PhrasalCategoryPracticeView: View {
                 resumingIds: viewModel.remainingIds(for: section),
                 audioPlayer: audioPlayer,
                 onComplete: { handleComplete(section) },
-                onExit: { ids in handleExit(section, remainingIds: ids) }
+                onExit: { ids in handleExit(section, remainingIds: ids) },
+                onProgress: { ids in handleProgress(section, remainingIds: ids) }
             )
         case .matching:
             MatchingSectionView(
@@ -243,8 +247,11 @@ struct PhrasalCategoryPracticeView: View {
             TranslationExerciseFlowView(
                 exercises: viewModel.translationExercises,
                 categoryId: viewModel.categoryId,
+                resumingIds: viewModel.remainingIds(for: section),
                 audioPlayer: audioPlayer,
-                onComplete: { handleComplete(section) }
+                onComplete: { handleComplete(section) },
+                onExit: { ids in handleExit(section, remainingIds: ids) },
+                onProgress: { ids in handleProgress(section, remainingIds: ids) }
             )
         case .clozeText:
             if let clozeExercise = viewModel.clozeExercise {
@@ -254,7 +261,7 @@ struct PhrasalCategoryPracticeView: View {
                     onComplete: { handleComplete(section) }
                 )
             } else {
-                Text("No text available for this category").font(.appBodyRegular)
+                Text("Для цієї категорії немає тексту").font(.appBodyRegular)
             }
         }
     }
@@ -263,6 +270,13 @@ struct PhrasalCategoryPracticeView: View {
         viewModel.clearProgress(for: section)
         viewModel.markCompleted(section)
         activeSection = nil
+    }
+
+    /// Викликається після КОЖНОЇ відповіді (не тільки при виході) — щоб
+    /// прогрес не губився, якщо застосунок завершиться системою посеред
+    /// вправи (той самий підхід, що й у звичайних категоріях).
+    private func handleProgress(_ section: PhrasalSectionType, remainingIds: [String]) {
+        viewModel.saveProgress(remainingIds, for: section)
     }
 
     private func handleExit(_ section: PhrasalSectionType, remainingIds: [String]?) {

@@ -8,7 +8,7 @@ import UserNotifications
 /// Три випадки:
 /// 1. "Серця відновились" — одноразове сповіщення через `timeUntilNextHeart`
 ///    секунд від моменту, коли показано `LimitReachedSheetView(kind: .hearts)`.
-/// 2. "Підказки відновились" — те саме, для підказок конкретної категорії.
+/// 2. "Підказки відновились" — те саме, для спільного лічильника підказок.
 /// 3. "Не втрачай стрік" — наперед плануємо на вечір (20:00) на кілька днів
 ///    вперед; якщо користувач встигає позайматись сьогодні,
 ///    `cancelTodayStreakReminder()` знімає заплановане на сьогодні.
@@ -18,7 +18,7 @@ enum NotificationManager {
 
     private enum Identifier {
         static let heartsRestored = "hearts-restored"
-        static let hintsRestoredPrefix = "hints-restored-"
+        static let hintsRestored = "hints-restored"
         static let streakReminderPrefix = "streak-reminder-"
     }
 
@@ -60,7 +60,7 @@ enum NotificationManager {
 
         let hintsContent = UNMutableNotificationContent()
         hintsContent.title = "Підказки знову доступні! 💡"
-        hintsContent.body = "У цій категорії знову можна користуватись підказками."
+        hintsContent.body = "Можеш знову користуватись підказками."
         hintsContent.sound = .default
         schedule(identifier: "test-hints-restored", content: hintsContent, after: 6)
 
@@ -86,14 +86,14 @@ enum NotificationManager {
         schedule(identifier: Identifier.heartsRestored, content: content, after: interval)
     }
 
-    /// Планує сповіщення "підказки відновились" для конкретної категорії.
-    static func scheduleHintsRestored(after interval: TimeInterval, categoryId: String) {
+    /// Планує сповіщення "підказки відновились" — спільне на весь застосунок.
+    static func scheduleHintsRestored(after interval: TimeInterval) {
         guard interval > 0 else { return }
         let content = UNMutableNotificationContent()
         content.title = "Підказки знову доступні! 💡"
-        content.body = "У цій категорії знову можна користуватись підказками."
+        content.body = "Можеш знову користуватись підказками."
         content.sound = .default
-        schedule(identifier: Identifier.hintsRestoredPrefix + categoryId, content: content, after: interval)
+        schedule(identifier: Identifier.hintsRestored, content: content, after: interval)
     }
 
     private static func schedule(identifier: String, content: UNMutableNotificationContent, after interval: TimeInterval) {

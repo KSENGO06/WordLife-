@@ -29,7 +29,7 @@ final class WordCardsViewModel {
                 currentIndex = idx
             }
         } catch {
-            errorMessage = "Failed to load words"
+            errorMessage = "Не вдалося завантажити слова"
         }
         isLoading = false
     }

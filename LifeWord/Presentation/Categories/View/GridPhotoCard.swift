@@ -153,6 +153,12 @@ struct CategoryThumbnailRow: View {
     let subtitle: String
     let category: Category
 
+    /// Shown until the user opens this category once — SeenCategoriesManager
+    /// clears it on the category's first visit (CategoryOverviewView.task).
+    private var showNewBadge: Bool {
+        category.isNew == true && !SeenCategoriesManager.shared.hasSeen(category.id)
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             ArtworkFallback(
@@ -163,11 +169,22 @@ struct CategoryThumbnailRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.appHeadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(.primary)
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.appHeadline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(.primary)
+                    if showNewBadge {
+                        Text("НОВЕ")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.appAccent)
+                            .clipShape(Capsule())
+                    }
+                }
                 Text(subtitle)
                     .font(.appBodySmall)
                     .foregroundStyle(.secondary)

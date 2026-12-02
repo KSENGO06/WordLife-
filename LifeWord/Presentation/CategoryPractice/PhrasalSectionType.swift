@@ -15,19 +15,19 @@ enum PhrasalSectionType: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .checkNative: return "Translate to Ukrainian"
-        case .checkTarget: return "Translate to English"
-        case .matching: return "Matching"
-        case .translateBuild: return "Translate Sentences"
-        case .clozeText: return "Fill in the Blanks"
+        case .checkNative: return "Переклад на українську"
+        case .checkTarget: return "Переклад на англійську"
+        case .matching: return "Підбір пар"
+        case .translateBuild: return "Переклад речень"
+        case .clozeText: return "Заповнення пропусків"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .translateBuild: return "Build the sentence from the words"
-        case .clozeText: return "Fill in the correct words"
-        default: return "Expand your vocabulary"
+        case .translateBuild: return "Склади речення зі слів"
+        case .clozeText: return "Впиши правильні слова"
+        default: return "Розширюй словниковий запас"
         }
     }
 

@@ -8,13 +8,18 @@ struct LevelSectionView: View {
     let audioPlayer: AudioPlayer
     let onComplete: () -> Void
     let onExit: ([String]) -> Void
+    /// Викликається одразу після КОЖНОЇ відповіді — щоб прогрес зберігався
+    /// миттєво, а не лише при явному виході (інакше він губиться, якщо
+    /// застосунок завершиться системою на екрані "Закінчились серця").
+    var onProgress: ([String]) -> Void = { _ in }
  
-    init(sentences: [SentenceExercise], sectionType: LevelSectionType, categoryId: String, resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void) {
+    init(sentences: [SentenceExercise], sectionType: LevelSectionType, categoryId: String, resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void, onProgress: @escaping ([String]) -> Void = { _ in }) {
         _viewModel = State(wrappedValue: LevelViewModel(sentences: sentences, sectionType: sectionType, resumingIds: resumingIds))
         self.categoryId = categoryId
         self.audioPlayer = audioPlayer
         self.onComplete = onComplete
         self.onExit = onExit
+        self.onProgress = onProgress
     }
  
     var body: some View {
@@ -32,7 +37,7 @@ struct LevelSectionView: View {
                     .padding(.horizontal, 20)
 
                     exerciseView(for: exercise)
-                        .id(exercise.id)
+                        .id("\(exercise.id)_\(viewModel.attemptToken)")
                     Spacer()
                 }
                 .padding(.top, 24)
@@ -65,9 +70,10 @@ struct LevelSectionView: View {
  
     private func handleAnswer(_ isCorrect: Bool) {
         viewModel.answer(isCorrect: isCorrect)
+        onProgress(viewModel.remainingIds)
         if viewModel.isFinished {
             finish()
-        } else if HeartsManager.shared.hearts == 0 {
+        } else if !HeartsManager.shared.canPractice {
             showHeartsLimitSheet = true
         }
     }

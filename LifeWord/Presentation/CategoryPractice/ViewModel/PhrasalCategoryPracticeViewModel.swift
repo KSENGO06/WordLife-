@@ -16,7 +16,14 @@ final class PhrasalCategoryPracticeViewModel {
 
     init(categoryId: String, words: [Word], translationExercises: [TranslationExercise], clozeExercise: ClozeExercise?) {
         self.categoryId = categoryId
-        self.words = words
+        // `words` сюди приходить уже завантаженим без фільтра (той самий
+        // масив, що й картки/хотспоти на екрані категорії), тож тут самі
+        // прибираємо позначені "Знаю" — саме цей масив іде у вправи
+        // checkNative/checkTarget. Якщо позначено геть усі — лишаємо повний
+        // список, щоб вправи не лишились порожні.
+        let knownIds = KnownWordsStore.knownIds()
+        let unknown = words.filter { !knownIds.contains($0.id) }
+        self.words = unknown.isEmpty ? words : unknown
         self.translationExercises = translationExercises
         self.clozeExercise = clozeExercise
         loadProgress()
@@ -36,9 +43,10 @@ final class PhrasalCategoryPracticeViewModel {
     /// Послідовне розблокування: переклад-рідною → переклад-англійською → мечинг
     /// → зібрати речення → текст із пропусками. У DEBUG усе відкрито одразу.
     func isUnlocked(_ section: PhrasalSectionType) -> Bool {
-        #if DEBUG
+        #if DEV_TOOLS
         return true
         #else
+        if PremiumManager.shared.hasFullAccess { return true }
         switch section {
         case .checkNative: return true
         case .checkTarget: return completedSections.contains(.checkNative)

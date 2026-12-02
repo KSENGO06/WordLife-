@@ -13,7 +13,7 @@ struct ChooseTranslationExerciseView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                ExerciseTitleLabel(text: "Choose the correct translation")
+                ExerciseTitleLabel(text: "Вибери правильний переклад")
                 Spacer()
             }
 
@@ -64,7 +64,7 @@ struct ChooseTranslationExerciseView: View {
 
             Spacer()
 
-            Button(isChecked ? "Continue" : "Check") {
+            Button(isChecked ? "Далі" : "Перевірити") {
                 if isChecked {
                     onAnswer(selectedId == word.id)
                 } else {

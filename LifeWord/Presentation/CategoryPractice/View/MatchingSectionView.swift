@@ -40,8 +40,8 @@ struct MatchingSectionView: View {
             }
         }
         .onAppear { chunks = words.shuffled().chunked(into: chunkSize) }
-        .onChange(of: HeartsManager.shared.hearts) { _, hearts in
-            if hearts == 0 { showHeartsLimitSheet = true }
+        .onChange(of: HeartsManager.shared.hearts) { _, _ in
+            if !HeartsManager.shared.canPractice { showHeartsLimitSheet = true }
         }
         .sheet(isPresented: $showHeartsLimitSheet, onDismiss: { onExit() }) {
             LimitReachedSheetView(kind: .hearts)

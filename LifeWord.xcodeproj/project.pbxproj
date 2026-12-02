@@ -15,6 +15,7 @@
 		D7797D68306D560E0071AB65 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = D7797D67306D560E0071AB65 /* FirebaseCore */; };
 		D7797D6B306D57720071AB65 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = D7797D6A306D57720071AB65 /* GoogleSignIn */; };
 		D7797D6D306D57720071AB65 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = D7797D6C306D57720071AB65 /* GoogleSignInSwift */; };
+		D7D84641309220740073E045 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D7D84640309220740073E045 /* StoreKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,6 +48,7 @@
 		D779187E307D61A00071AB65 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		D7791895307D628B0071AB65 /* LifeWordWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LifeWordWidgetExtension.entitlements; sourceTree = "<group>"; };
 		D7C28F78304AFFDE00F9F3E7 /* LifeWord.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LifeWord.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7D84640309220740073E045 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -110,6 +112,7 @@
 				D7797D6D306D57720071AB65 /* GoogleSignInSwift in Frameworks */,
 				D7797D64306D56060071AB65 /* FirebaseFirestore in Frameworks */,
 				D7797D6B306D57720071AB65 /* GoogleSignIn in Frameworks */,
+				D7D84641309220740073E045 /* StoreKit.framework in Frameworks */,
 				D7797D68306D560E0071AB65 /* FirebaseCore in Frameworks */,
 				D7797D66306D56090071AB65 /* FirebaseAuth in Frameworks */,
 			);
@@ -121,6 +124,7 @@
 		D7797D62306D56060071AB65 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				D7D84640309220740073E045 /* StoreKit.framework */,
 				D779187C307D61A00071AB65 /* WidgetKit.framework */,
 				D779187E307D61A00071AB65 /* SwiftUI.framework */,
 			);
@@ -293,7 +297,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = LifeWordWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 7J34KDZQ4A;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LifeWordWidget/Info.plist;
@@ -324,7 +328,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = LifeWordWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 7J34KDZQ4A;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = LifeWordWidget/Info.plist;
@@ -400,7 +404,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -457,7 +461,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -474,7 +478,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = LifeWord/LifeWord.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 7J34KDZQ4A;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -501,7 +505,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -512,7 +516,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = LifeWord/LifeWord.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 7J34KDZQ4A;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -539,7 +543,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

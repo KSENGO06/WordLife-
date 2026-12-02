@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// Підказка (лампочка з лічильником у шапці, як у "Заповніть пропуск")
 /// ставить наступне правильне слово з банку в кінець відповіді — спільний
-/// ліміт підказок на категорію (HintsManager), той самий, що й у тесті.
+/// спільний ліміт підказок на весь застосунок (HintsManager), той самий, що й у тесті.
 struct SentenceBuilderView: View {
     /// nil ховає і заголовок, і лампочку-підказку, і картку з реченням —
     /// для ListeningExerciseView, де свій заголовок і кнопка-динамік зверху,
@@ -70,10 +70,10 @@ struct SentenceBuilderView: View {
         }
         .onAppear {
             bank = (correctTokens + decoys).shuffled()
-            hintsRemaining = HintsManager.shared.remainingHints(for: categoryId)
+            hintsRemaining = HintsManager.shared.remainingHints()
         }
         .sheet(isPresented: $showHintsLimitSheet) {
-            LimitReachedSheetView(kind: .hints(categoryId: categoryId))
+            LimitReachedSheetView(kind: .hints)
         }
     }
 
@@ -184,7 +184,7 @@ struct SentenceBuilderView: View {
     private var answerReveal: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(isCorrect ? "Correct!" : "Correct answer:")
+                Text(isCorrect ? "Правильно!" : "Правильна відповідь:")
                     .font(.custom("Inter-Bold", size: 20))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -209,7 +209,7 @@ struct SentenceBuilderView: View {
     }
 
     private var checkButton: some View {
-        Button(isChecked ? "Continue" : "Check") {
+        Button(isChecked ? "Далі" : "Перевірити") {
             if isChecked {
                 onAnswer(isCorrect)
             } else {
@@ -229,12 +229,26 @@ struct SentenceBuilderView: View {
 
     private func useHint() {
         guard answer.count < correctTokens.count else { return }
-        guard HintsManager.shared.useHint(for: categoryId) else {
+        guard HintsManager.shared.useHint() else {
             showHintsLimitSheet = true
             return
         }
-        hintsRemaining = HintsManager.shared.remainingHints(for: categoryId)
-        let correctWord = correctTokens[answer.count]
+        hintsRemaining = HintsManager.shared.remainingHints()
+
+        // Якщо десь раніше у відповіді вже є помилка (слово не те, що мало
+        // бути на цій позиції) — підказка спершу виправляє САМЕ ЇЇ: всі
+        // слова від першого розходження повертаються в банк, і на їх місце
+        // стає правильне слово. Без цього підказка просто дописувала
+        // "правильне слово для наступної вільної позиції", рахуючи позицію
+        // від answer.count — і не помічала, що попередні позиції вже зіпсовані
+        // помилкою, через що речення так і лишалось неправильним.
+        let targetIndex = firstMistakeIndex ?? answer.count
+        if targetIndex < answer.count {
+            bank.append(contentsOf: answer[targetIndex...])
+            answer.removeSubrange(targetIndex...)
+        }
+
+        let correctWord = correctTokens[targetIndex]
         if let bankIndex = bank.firstIndex(of: correctWord) {
             bank.remove(at: bankIndex)
             withAnimation {

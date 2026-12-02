@@ -6,6 +6,13 @@ final class LevelViewModel {
     let sectionType: LevelSectionType
 
     var isFinished = false
+    /// Унікальний "номер спроби", що зростає з кожним answer() — навіть коли
+    /// та сама вправа повертається в чергу (остання вправа, неправильна
+    /// відповідь). View використовує його разом з exercise.id для .id(),
+    /// щоб SwiftUI завжди перестворював @State вправи (isChecked/selected),
+    /// а не лишав стару позначену відповідь, яку можна ненавмисно надіслати
+    /// ще раз повторним тапом і втратити кілька сердець за одну помилку.
+    private(set) var attemptToken = 0
 
     init(sentences: [SentenceExercise], sectionType: LevelSectionType, resumingIds: [String]? = nil) {
         self.all = sentences
@@ -28,6 +35,7 @@ final class LevelViewModel {
 
     func answer(isCorrect: Bool) {
         guard !queue.isEmpty else { return }
+        attemptToken += 1
         let exercise = queue.removeFirst()
         if isCorrect {
             if queue.isEmpty {

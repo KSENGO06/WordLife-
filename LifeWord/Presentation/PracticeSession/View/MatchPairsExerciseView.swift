@@ -16,7 +16,7 @@ struct MatchPairsExerciseView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                ExerciseTitleLabel(text: "Match the words with the correct translation")
+                ExerciseTitleLabel(text: "Підбери слова до правильного перекладу")
                 Spacer()
             }
 
@@ -77,8 +77,8 @@ struct MatchPairsExerciseView: View {
     }
 
     private var buttonTitle: String {
-        guard isChecked else { return "Check" }
-        return hasWrong ? "Try again" : "Continue"
+        guard isChecked else { return "Перевірити" }
+        return hasWrong ? "Спробуй ще раз" : "Далі"
     }
 
     @ViewBuilder

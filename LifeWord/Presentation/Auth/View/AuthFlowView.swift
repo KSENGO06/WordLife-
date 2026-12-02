@@ -47,18 +47,18 @@ struct AuthFlowView: View {
                 VStack(spacing: 24) {
                     VStack(spacing: 10) {
                         if mode == .signUp {
-                            field("Name", text: $name)
+                            field("Ім’я", text: $name)
                                 .focused($focusedField, equals: .name)
                                 .textContentType(.name)
                                 .transition(.move(edge: .top).combined(with: .opacity))
                         }
-                        field("Email", text: $email)
+                        field("Пошта", text: $email)
                             .focused($focusedField, equals: .email)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .textContentType(.emailAddress)
-                        secureField("Password", text: $password)
+                        secureField("Пароль", text: $password)
                             .focused($focusedField, equals: .password)
                             .textContentType(mode == .signUp ? .newPassword : .password)
 
@@ -68,7 +68,7 @@ struct AuthFlowView: View {
                                 Button {
                                     submitForgotPassword()
                                 } label: {
-                                    Text("Forgot password?")
+                                    Text("Забули пароль?")
                                         .font(.appCaption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -92,7 +92,7 @@ struct AuthFlowView: View {
                             if isSubmitting {
                                 ProgressView().tint(.white)
                             } else {
-                                Text(mode == .signUp ? "Create account" : "Log in")
+                                Text(mode == .signUp ? "Зареєструватися" : "Увійти")
                             }
                         }
                         .buttonStyle(.primary)
@@ -106,7 +106,7 @@ struct AuthFlowView: View {
                         }
                     }
 
-                    Text("Your login details are stored in Firebase and synced across devices.")
+                    Text("Твої дані входу зберігаються в Firebase і синхронізуються між пристроями.")
                         .font(.appCaption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -180,11 +180,11 @@ struct AuthFlowView: View {
     }
 
     private var heroTitle: String {
-        mode == .signUp ? "Let's get started" : "Welcome back"
+        mode == .signUp ? "Починаємо" : "З поверненням"
     }
 
     private var heroSubtitle: String {
-        mode == .signUp ? "Learn words for real life." : "Let's pick up where you left off."
+        mode == .signUp ? "Вивчай слова для реального життя." : "Продовжимо з того місця, де зупинились."
     }
 
     // MARK: - Перемикач режиму
@@ -193,8 +193,8 @@ struct AuthFlowView: View {
     /// підкресленням активної, а не лише текстове посилання знизу.
     private var modeSwitcher: some View {
         HStack(spacing: 28) {
-            modeTab("Sign up", .signUp)
-            modeTab("Log in", .signIn)
+            modeTab("Реєстрація", .signUp)
+            modeTab("Вхід", .signIn)
         }
     }
 
@@ -266,7 +266,7 @@ struct AuthFlowView: View {
     private var orDivider: some View {
         HStack(spacing: 10) {
             Rectangle().fill(Color(.systemGray4)).frame(height: 1)
-            Text("or")
+            Text("або")
                 .font(.appCaption)
                 .foregroundStyle(.secondary)
             Rectangle().fill(Color(.systemGray4)).frame(height: 1)
@@ -274,8 +274,9 @@ struct AuthFlowView: View {
     }
 
     /// Кнопка Google/Apple — квадратна іконка з обводкою (власні асети
-    /// Ксені "google" / "icon-apple"), за макетом. Вхід через Apple свідомо
-    /// лишається заглушкою (детальніше в AuthManager.signInWithApple).
+    /// Ксені "google" / "icon-apple"), за макетом. Обидва входи реальні;
+    /// Apple запрацює на пристрої, щойно в Xcode буде додано можливість
+    /// "Sign In with Apple" (потрібна активна команда розробника).
     private func socialIconButton(assetName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(assetName)
@@ -329,7 +330,7 @@ struct AuthFlowView: View {
         Task {
             do {
                 try await AuthManager.shared.sendPasswordReset(email: email)
-                infoMessage = "Password reset email sent — check your inbox."
+                infoMessage = "Лист для відновлення пароля надіслано — перевір пошту."
             } catch {
                 errorMessage = error.localizedDescription
             }

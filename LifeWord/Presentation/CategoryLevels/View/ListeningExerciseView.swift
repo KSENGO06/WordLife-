@@ -13,7 +13,7 @@ struct ListeningExerciseView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                ExerciseTitleLabel(text: "Build what you hear")
+                ExerciseTitleLabel(text: "Склади те, що чуєш")
                 Spacer()
             }
             HStack(spacing: 16) {

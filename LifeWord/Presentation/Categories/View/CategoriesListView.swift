@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum LearningMode: String, CaseIterable, Identifiable {
-    case words = "Words"
-    case phrasalVerbs = "Phrasal verbs"
+    case words = "Слова"
+    case phrasalVerbs = "Фразові дієслова"
     var id: String { rawValue }
 }
 
@@ -53,7 +53,7 @@ struct CategoriesListView: View {
             }
         }
         .appScreenBackground()
-        .navigationTitle("Categories")
+        .navigationTitle("Категорії")
         .task { await viewModel.load() }
     }
 
@@ -115,7 +115,7 @@ struct CategoriesListView: View {
         } label: {
             GridPhotoCard(
                 title: content.title,
-                subtitle: "\(categories.count) topics · \(totalWords) words",
+                subtitle: "\(categories.count) тем · \(totalWords) слів",
                 preferredImageName: "theme_\(theme.id)",
                 // No fallback to an existing category photo here on purpose: those
                 // images were made for other screens (some are diagrams, not photos)
@@ -140,7 +140,7 @@ struct CategoriesListView: View {
         } label: {
             GridPhotoCard(
                 title: category.name.replacingOccurrences(of: "Phrasal Verbs: ", with: ""),
-                subtitle: "\(viewModel.wordCounts[category.id] ?? 0) verbs",
+                subtitle: "\(viewModel.wordCounts[category.id] ?? 0) дієслів",
                 preferredImageName: PhrasalThemeAsset.imageName(for: category.id),
                 symbolName: "text.book.closed.fill"
             )
@@ -151,7 +151,7 @@ struct CategoriesListView: View {
     private var comingSoonView: some View {
         VStack(spacing: 12) {
             Image(systemName: "hourglass").font(.appDisplay).foregroundStyle(.secondary)
-            Text("Coming soon").font(.appHeadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            Text("Скоро").font(.appHeadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

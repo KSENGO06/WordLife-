@@ -17,7 +17,7 @@ struct SentenceChoiceExerciseView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                ExerciseTitleLabel(text: "Select 2 correct sentences")
+                ExerciseTitleLabel(text: "Вибери 2 правильні речення")
                 Spacer()
             }
  
@@ -50,7 +50,7 @@ struct SentenceChoiceExerciseView: View {
  
             if isChecked {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(isAnswerCorrect ? "Correct!" : "Incorrect")
+                    Text(isAnswerCorrect ? "Правильно!" : "Неправильно")
                         .font(.appHeadline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -70,7 +70,7 @@ struct SentenceChoiceExerciseView: View {
  
             Spacer()
  
-            Button(isChecked ? "Continue" : "Check") {
+            Button(isChecked ? "Далі" : "Перевірити") {
                 if isChecked {
                     onAnswer(isAnswerCorrect)
                 } else {

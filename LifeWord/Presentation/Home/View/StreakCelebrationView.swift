@@ -10,7 +10,7 @@ struct StreakCelebrationView: View {
     let streakCount: Int
     let onContinue: () -> Void
 
-    private var dayWord: String { streakCount == 1 ? "day" : "days" }
+    private var dayWord: String { streakCount == 1 ? "день" : "днів" }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -21,13 +21,13 @@ struct StreakCelebrationView: View {
             MascotView(pose: .coveringEyes, size: 190)
                 .padding(.top, 4)
 
-            Text("\(streakCount) \(dayWord) in a row!")
+            Text("\(streakCount) \(dayWord) поспіль!")
                 .font(.custom("PlayfairDisplay-Bold", size: 30))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
 
-            Text("You're coming back to English every day. This is already your little rhythm.")
+            Text("Ти повертаєшся до англійської щодня. Це вже твій маленький ритм.")
                 .font(.custom("Inter-Regular", size: 16))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -35,12 +35,12 @@ struct StreakCelebrationView: View {
 
             Spacer()
 
-            Text("\(ActivityManager.shared.sectionsCompletedTotal) exercises completed so far")
+            Text("\(ActivityManager.shared.sectionsCompletedTotal) вправ виконано на даний момент")
                 .font(.appBodySmall)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4)
 
-            Button("Go to lesson") {
+            Button("До уроку") {
                 onContinue()
             }
             .buttonStyle(.primary)

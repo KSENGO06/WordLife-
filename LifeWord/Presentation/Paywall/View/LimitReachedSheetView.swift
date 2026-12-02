@@ -1,36 +1,36 @@
 import SwiftUI
 
-/// Що саме скінчилось — серця чи підказки конкретної категорії. Визначає
+/// Що саме скінчилось — серця чи підказки (обидва спільні на весь застосунок). Визначає
 /// текст і відлік нижнього аркуша `LimitReachedSheetView`.
 enum ReachedLimitKind {
     case hearts
-    case hints(categoryId: String)
+    case hints
 
     fileprivate var title: String {
         switch self {
-        case .hearts: return "Out of hearts"
-        case .hints: return "Out of hints"
+        case .hearts: return "Закінчились серця"
+        case .hints: return "Закінчились підказки"
         }
     }
 
     fileprivate var subtitle: String {
         switch self {
-        case .hearts: return "No worries - take a short break, or keep going without limits."
-        case .hints: return "You've got this without them. Or unlock unlimited hints with Plus."
+        case .hearts: return "Нічого страшного — зроби коротку перерву або продовжуй без обмежень."
+        case .hints: return "Ти впораєшся і без них. Або відкрий необмежені підказки з Plus."
         }
     }
 
     fileprivate var countdownLabel: String {
         switch self {
-        case .hearts: return "Next heart in"
-        case .hints: return "Next hint in"
+        case .hearts: return "Наступне серце через"
+        case .hints: return "Наступна підказка через"
         }
     }
 
     fileprivate var timeUntilNext: TimeInterval? {
         switch self {
         case .hearts: return HeartsManager.shared.timeUntilNextHeart
-        case .hints(let categoryId): return HintsManager.shared.timeUntilNextHint(for: categoryId)
+        case .hints: return HintsManager.shared.timeUntilNextHint()
         }
     }
 }
@@ -90,7 +90,7 @@ struct LimitReachedSheetView: View {
             }
 
             VStack(spacing: 10) {
-                Button("Upgrade to LifeWord Plus") {
+                Button("Перейти на LifeWord Plus") {
                     showPaywall = true
                 }
                 .buttonStyle(PrimaryButtonStyle(font: .custom("Inter-Bold", size: 20)))
@@ -124,15 +124,15 @@ struct LimitReachedSheetView: View {
         switch kind {
         case .hearts:
             NotificationManager.scheduleHeartsRestored(after: interval)
-        case .hints(let categoryId):
-            NotificationManager.scheduleHintsRestored(after: interval, categoryId: categoryId)
+        case .hints:
+            NotificationManager.scheduleHintsRestored(after: interval)
         }
     }
 
     private var waitButtonTitle: String {
-        guard let interval = kind.timeUntilNext else { return "Wait" }
+        guard let interval = kind.timeUntilNext else { return "Почекати" }
         let minutes = max(1, Int((interval / 60).rounded(.up)))
-        return "Wait \(minutes) min"
+        return "Почекати \(minutes) хв"
     }
 
     private func formattedCountdown(_ interval: TimeInterval) -> String {

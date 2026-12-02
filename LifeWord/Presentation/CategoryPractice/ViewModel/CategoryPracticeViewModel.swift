@@ -42,7 +42,10 @@ final class CategoryPracticeViewModel {
     @MainActor
     func load() async {
         isLoading = true
-        words = (try? await getWordsUseCase.execute(categoryId: categoryId)) ?? []
+        // Тут словá йдуть прямо у вправи (переклад, рівні), тож прибираємо
+        // позначені "Знаю" — на відміну від карток слів і Словника, де має
+        // бути видно все.
+        words = (try? await getWordsUseCase.execute(categoryId: categoryId, excludeKnown: true)) ?? []
         let wordIds = words.map { $0.id }
         sentencesLevel1 = (try? await getSentencesUseCase.execute(wordIds: wordIds, level: 1)) ?? []
         sentencesLevel2 = (try? await getSentencesUseCase.execute(wordIds: wordIds, level: 2)) ?? []
@@ -73,9 +76,10 @@ final class CategoryPracticeViewModel {
     private var allLevel1Completed: Bool { completedLevel1Sections.count == LevelSectionType.level1Cases.count }
 
     func isUnlocked(_ section: PracticeSectionType) -> Bool {
-        #if DEBUG
+        #if DEV_TOOLS
         return true
         #else
+        if PremiumManager.shared.hasFullAccess { return true }
         switch section {
         case .checkNative: return true
         case .checkTarget: return completedSections.contains(.checkNative)
@@ -85,9 +89,10 @@ final class CategoryPracticeViewModel {
     }
 
     func isUnlocked(level: Int, _ section: LevelSectionType) -> Bool {
-        #if DEBUG
+        #if DEV_TOOLS
         return true
         #else
+        if PremiumManager.shared.hasFullAccess { return true }
         if level == 1 {
             switch section {
             case .puzzleTarget: return allPracticeCompleted

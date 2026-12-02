@@ -4,15 +4,31 @@ import AVFAudio
 struct WordCardsView: View {
     @State private var viewModel: WordCardsViewModel
     @State private var isFlipped = false
+    // Кеш id слів, позначених "вже знаю" — щоб можна було позначати прямо
+    // тут, під час першого проходження категорії карточками, а не тільки
+    // пізніше в "Словнику". Такі слова GetWordsUseCase прибирає з усіх вправ
+    // цієї категорії (переклад, рівні, речення).
+    @State private var knownWordIds: Set<String> = KnownWordsStore.knownIds()
     @Environment(\.dismiss) private var dismiss
+    /// Якщо задано — на останній картці кнопка "вперед" стає кнопкою
+    /// "До вправ", яка веде прямо в практику категорії. Звичайний
+    /// NavigationLink-перехід (а не dismiss() + прапорець у батьківському
+    /// екрані) — той варіант не спрацьовував, бо закриття поточного екрана
+    /// й відкриття нового одночасно конфліктували в NavigationStack.
+    private let practiceDestination: (() -> AnyView)?
 
-    init(categoryId: String, getWordsUseCase: GetWordsUseCase, audioPlayer: AudioPlayer, startWordId: String? = nil) {
+    init(categoryId: String, getWordsUseCase: GetWordsUseCase, audioPlayer: AudioPlayer, startWordId: String? = nil, practiceDestination: (() -> AnyView)? = nil) {
         _viewModel = State(wrappedValue: WordCardsViewModel(
             categoryId: categoryId,
             getWordsUseCase: getWordsUseCase,
             audioPlayer: audioPlayer,
             startWordId: startWordId
         ))
+        self.practiceDestination = practiceDestination
+    }
+
+    private var isLastWord: Bool {
+        !viewModel.words.isEmpty && viewModel.currentIndex == viewModel.words.count - 1
     }
 
     private var progress: Double {
@@ -47,15 +63,36 @@ struct WordCardsView: View {
                                 isFlipped.toggle()
                             }
                         }
+                        // Свайп по картці — вліво: наступне слово, вправо:
+                        // попереднє. Працює поряд зі стрілками знизу (кому як
+                        // зручніше) і не заважає тапу для перегортання картки,
+                        // бо DragGesture спрацьовує лише після реального зсуву
+                        // пальця (minimumDistance), а не одразу на дотик.
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 24)
+                                .onEnded { value in
+                                    guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                                    if value.translation.width < -40 {
+                                        goToNext()
+                                    } else if value.translation.width > 40 {
+                                        goToPrevious()
+                                    }
+                                }
+                        )
 
-                        Text(isFlipped ? " " : "Tap to see the word")
+                        Text(isFlipped ? " " : "Торкнись, щоб побачити слово")
                             .font(.appBodySmall)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
+                    .overlay(alignment: .topTrailing) {
+                        knownToggleButton(for: word)
+                            .padding(.top, 16)
+                            .padding(.trailing, 28)
+                    }
                 } else {
-                    Text("No words").font(.appBodyRegular).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Text("Немає слів").font(.appBodyRegular).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
 
@@ -97,8 +134,38 @@ struct WordCardsView: View {
                 .fixedSize()
         }
         .padding(.horizontal, 16)
-        .padding(.top, 8)
+        .padding(.top, 52)
         .padding(.bottom, 12)
+    }
+
+    /// Зірочка "я вже знаю це слово" прямо на картці — тап одразу перемикає
+    /// позначку (KnownWordsStore), не чекаючи, поки людина дійде до Словника.
+    private func knownToggleButton(for word: Word) -> some View {
+        let isKnown = knownWordIds.contains(word.id)
+        return Button {
+            KnownWordsStore.setKnown(!isKnown, for: word.id)
+            if isKnown {
+                knownWordIds.remove(word.id)
+            } else {
+                knownWordIds.insert(word.id)
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: isKnown ? "star.fill" : "star")
+                Text("Знаю")
+            }
+            .font(AppFont.interMedium(13))
+            .foregroundStyle(isKnown ? .white : Color.appAccent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background {
+                if isKnown {
+                    Capsule().fill(Color.appCorrect)
+                } else {
+                    Capsule().fill(.ultraThinMaterial)
+                }
+            }
+        }
     }
 
     // MARK: - Нижня панель: попереднє / наступне слово
@@ -118,17 +185,33 @@ struct WordCardsView: View {
 
             Spacer()
 
-            Button {
-                goToNext()
-            } label: {
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 16, weight: .semibold))
+            if isLastWord, let practiceDestination {
+                NavigationLink {
+                    practiceDestination()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("До вправ")
+                        Image(systemName: "arrow.right")
+                    }
+                    .font(AppFont.interMedium(15))
                     .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(Color.appAccent, in: Circle())
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
+                    .background(Color.appAccent, in: Capsule())
+                }
+            } else {
+                Button {
+                    goToNext()
+                } label: {
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 48, height: 48)
+                        .background(Color.appAccent, in: Circle())
+                }
+                .disabled(viewModel.words.isEmpty || isLastWord)
+                .opacity(viewModel.words.isEmpty || isLastWord ? 0.4 : 1)
             }
-            .disabled(viewModel.words.isEmpty || viewModel.currentIndex == viewModel.words.count - 1)
-            .opacity(viewModel.words.isEmpty || viewModel.currentIndex == viewModel.words.count - 1 ? 0.4 : 1)
         }
         .padding(.horizontal, 24)
         .padding(.top, 4)

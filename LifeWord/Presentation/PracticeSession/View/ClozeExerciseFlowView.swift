@@ -25,6 +25,7 @@ struct ClozeWholeTextView: View {
     @State private var usedBankWords: Set<String> = []
     @State private var isChecked = false
     @State private var shuffledBank: [String] = []
+    @State private var showHeartsLimitSheet = false
 
     private var blanks: [ClozeBlank] { exercise.blanks.sorted { $0.index < $1.index } }
     private var availableBank: [String] { shuffledBank.filter { !usedBankWords.contains($0) } }
@@ -51,8 +52,20 @@ struct ClozeWholeTextView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Button { dismiss() } label: { Image(systemName: "xmark") }
-                ExerciseTitleLabel(text: isChecked ? "Correct: \(correctCount) of \(blanks.count)" : "Tap a blank and choose a word")
+                // Якщо відповіді вже перевірені — хрестик теж зараховує вправу
+                // як пройдену (так само, як кнопка "Завершити" нижче). Раніше
+                // хрестик просто закривав екран, не викликаючи onComplete(),
+                // тому секція лишалась незарахованою, навіть якщо людина вже
+                // все перевірила й побачила результат — прогрес категорії
+                // застрягав і ніколи не доходив до 100%.
+                Button {
+                    if isChecked {
+                        onComplete()
+                    } else {
+                        dismiss()
+                    }
+                } label: { Image(systemName: "xmark") }
+                ExerciseTitleLabel(text: isChecked ? "Правильно: \(correctCount) з \(blanks.count)" : "Натисни на пропуск і вибери слово")
                 Spacer()
                 Button {
                     audioController.loadIfNeeded(assetName: exercise.audioAsset)
@@ -78,7 +91,7 @@ struct ClozeWholeTextView: View {
                         let wrongOnes = blanks.filter { !isBlankCorrect($0) }
                         if !wrongOnes.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Correct answers:").font(.appLabel).lineLimit(1).minimumScaleFactor(0.7)
+                                Text("Правильні відповіді:").font(.appLabel).lineLimit(1).minimumScaleFactor(0.7)
                                 ForEach(wrongOnes) { blank in
                                     Text("\(filled[blank.index] ?? "—") → \(blank.correctForm)")
                                         .font(.appCaption)
@@ -89,7 +102,7 @@ struct ClozeWholeTextView: View {
                         }
                     } else if !availableBank.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Still left to fill in:").font(.appCaption).foregroundStyle(.secondary)
+                            Text("Ще залишилось заповнити:").font(.appCaption).foregroundStyle(.secondary)
                             FlowLayout(spacing: 8) {
                                 ForEach(availableBank, id: \.self) { word in
                                     Text(word)
@@ -108,11 +121,20 @@ struct ClozeWholeTextView: View {
                 .padding(.bottom, 12)
             }
 
-            Button(isChecked ? "Finish" : "Check") {
+            Button(isChecked ? "Завершити" : "Перевірити") {
                 if isChecked {
                     onComplete()
                 } else {
                     isChecked = true
+                    // Так само, як і в решті вправ категорії — помилка в
+                    // перевірці забирає серце. Раніше ця вправа була єдиним
+                    // винятком без жодної втрати сердець.
+                    if correctCount < blanks.count {
+                        HeartsManager.shared.loseHeart()
+                        if !HeartsManager.shared.canPractice {
+                            showHeartsLimitSheet = true
+                        }
+                    }
                 }
             }
             .disabled(!allFilled)
@@ -126,6 +148,14 @@ struct ClozeWholeTextView: View {
         }
         .onDisappear {
             audioController.stop()
+        }
+        .sheet(isPresented: $showHeartsLimitSheet, onDismiss: {
+            // Так само, як хрестик після перевірки (вище) — закриття цього
+            // екрана теж зараховує вправу як пройдену, адже людина вже все
+            // заповнила й перевірила, останнє серце тут нічого не змінює.
+            onComplete()
+        }) {
+            LimitReachedSheetView(kind: .hearts)
         }
     }
 
@@ -147,7 +177,7 @@ struct ClozeWholeTextView: View {
                         }
                         if filled[index] != nil {
                             Divider()
-                            Button("Remove", role: .destructive) { clear(index) }
+                            Button("Видалити", role: .destructive) { clear(index) }
                         }
                     } label: {
                         Text(filled[index] ?? "_____")

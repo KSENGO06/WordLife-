@@ -45,8 +45,8 @@ struct ThemeDetailView: View {
                         .foregroundStyle(.secondary)
 
                     HStack(spacing: 18) {
-                        Label("\(categories.count) topics", systemImage: "square.grid.2x2.fill")
-                        Label("\(totalWords) words", systemImage: "text.book.closed.fill")
+                        Label("\(categories.count) тем", systemImage: "square.grid.2x2.fill")
+                        Label("\(totalWords) слів", systemImage: "text.book.closed.fill")
                     }
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
@@ -69,7 +69,7 @@ struct ThemeDetailView: View {
                         } label: {
                             CategoryThumbnailRow(
                                 title: category.name,
-                                subtitle: "\(wordCounts[category.id] ?? 0) words",
+                                subtitle: "\(wordCounts[category.id] ?? 0) слів",
                                 category: category
                             )
                         }

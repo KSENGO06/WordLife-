@@ -2,8 +2,10 @@
 //  LifeWordWidget.swift
 //  LifeWordWidget
 //
-//  Показує слово дня/години — картинка, саме слово і переклад; слово
-//  міняється з часом, обходячи весь словник по колу.
+//  Показує поточне слово — картинка, саме слово і переклад; слово
+//  міняється кожні 20 хвилин, обходячи весь словник по колу. iOS сама
+//  вирішує, як часто реально "будити" віджет (денний ліміт заради
+//  батареї), тож на практиці оновлення можуть траплятись трохи рідше.
 //
 
 import WidgetKit
@@ -27,11 +29,12 @@ struct Provider: TimelineProvider {
             return
         }
 
-        let calendar = Calendar.current
         let now = Date()
         var entries: [WordWidgetEntry] = []
-        for hourOffset in 0..<12 {
-            let entryDate = calendar.date(byAdding: .hour, value: hourOffset, to: now) ?? now
+        // 12 кроків по 20 хвилин = наступні 4 години наперед; коли вони
+        // закінчаться, WidgetKit сам запитає в нас нову партію (.atEnd).
+        for step in 0..<12 {
+            let entryDate = now.addingTimeInterval(TimeInterval(step * 20 * 60))
             let index = wordIndex(for: entryDate, count: words.count)
             entries.append(WordWidgetEntry(date: entryDate, word: words[index]))
         }
@@ -45,12 +48,12 @@ struct Provider: TimelineProvider {
         return WordWidgetEntry(date: Date(), word: words[wordIndex(for: Date(), count: words.count)])
     }
 
-    /// Детерміновано обирає слово за абсолютною годиною від початку епохи —
-    /// однакова година дає те саме слово, а з часом перелік просувається по колу.
+    /// Детерміновано обирає слово за 20-хвилинним інтервалом від початку епохи —
+    /// однаковий інтервал дає те саме слово, а з часом перелік просувається по колу.
     private func wordIndex(for date: Date, count: Int) -> Int {
         guard count > 0 else { return 0 }
-        let hours = Int(date.timeIntervalSince1970 / 3600)
-        return ((hours % count) + count) % count
+        let twentyMinSlots = Int(date.timeIntervalSince1970 / (20 * 60))
+        return ((twentyMinSlots % count) + count) % count
     }
 }
 
@@ -94,6 +97,13 @@ struct LifeWordWidgetEntryView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                if let transcriptionUk = word.transcriptionUk, !transcriptionUk.isEmpty {
+                    Text("[\(transcriptionUk)]")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.lwAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
                 Text(word.translation)
                     .font(.system(size: 20))
                     .foregroundStyle(.secondary)
@@ -119,6 +129,13 @@ struct LifeWordWidgetEntryView: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
+                if let transcriptionUk = word.transcriptionUk, !transcriptionUk.isEmpty {
+                    Text("[\(transcriptionUk)]")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Color.lwAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
                 Text(word.translation)
                     .font(.system(size: 21))
                     .foregroundStyle(.secondary)
@@ -195,6 +212,6 @@ struct LifeWordWidget: Widget {
 #Preview(as: .systemSmall) {
     LifeWordWidget()
 } timeline: {
-    WordWidgetEntry(date: .now, word: WidgetWordEntry(id: "1", term: "Apple", translation: "Яблуко", imageAsset: "apple"))
-    WordWidgetEntry(date: .now, word: WidgetWordEntry(id: "2", term: "Window", translation: "Вікно", imageAsset: "window"))
+    WordWidgetEntry(date: .now, word: WidgetWordEntry(id: "1", term: "Apple", translation: "Яблуко", imageAsset: "apple", transcriptionUk: "епл"))
+    WordWidgetEntry(date: .now, word: WidgetWordEntry(id: "2", term: "Window", translation: "Вікно", imageAsset: "window", transcriptionUk: "віндоу"))
 }

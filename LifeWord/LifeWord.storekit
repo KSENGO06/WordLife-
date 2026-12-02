@@ -1,0 +1,114 @@
+{
+  "identifier" : "4A2F0D6E-6B41-4C2E-9B0A-7B5A0B9F3C10",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_applicationInternalID" : "0",
+    "_developerTeamID" : "0",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21699887",
+      "localizations" : [],
+      "name" : "LifeWord Plus",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "F1A2B3C4",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited hearts and hints, billed monthly",
+              "displayName" : "LifeWord Plus Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "ksengo.LifeWord.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "LifeWord Plus Monthly",
+          "subscriptionGroupID" : "21699887",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "D4E5F6A7",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited hearts and hints, billed yearly — best value",
+              "displayName" : "LifeWord Plus Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "ksengo.LifeWord.plus.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "LifeWord Plus Yearly",
+          "subscriptionGroupID" : "21699887",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

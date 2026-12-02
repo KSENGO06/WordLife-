@@ -44,7 +44,7 @@ struct MainTabView: View {
                     audioPlayer: audioPlayer
                 )
             }
-            .tabItem { Label("Home", systemImage: "house.fill") }
+            .tabItem { Label("Головна", systemImage: "house.fill") }
 
             NavigationStack {
                 CategoriesListView(
@@ -59,7 +59,7 @@ struct MainTabView: View {
                     audioPlayer: audioPlayer
                 )
             }
-            .tabItem { Label("Categories", systemImage: "square.grid.2x2.fill") }
+            .tabItem { Label("Категорії", systemImage: "square.grid.2x2.fill") }
 
             NavigationStack {
                 AllWordsView(
@@ -74,7 +74,7 @@ struct MainTabView: View {
                     audioPlayer: audioPlayer
                 )
             }
-            .tabItem { Label("Dictionary", systemImage: "character.book.closed.fill") }
+            .tabItem { Label("Словник", systemImage: "character.book.closed.fill") }
 
             NavigationStack {
                 ProfileView(
@@ -82,9 +82,20 @@ struct MainTabView: View {
                     getAllWordsUseCase: getAllWordsUseCase
                 )
             }
-            .tabItem { Label("Profile", systemImage: "person.crop.circle.fill") }
+            .tabItem { Label("Профіль", systemImage: "person.crop.circle.fill") }
         }
         .tint(Color.appAccent)
+        // Бейдж сердець поверх TabView (а не всередині кожного екрана
+        // окремо) — так він лишається видним на будь-якій вкладці й на
+        // будь-якому екрані, відкритому через NavigationStack усередині
+        // вкладки, одним компонентом замість дублювання в 4+ місцях.
+        // Під час самих вправ (fullScreenCover) він природно ховається під
+        // ними — там уже є свій лічильник сердець у шапці вправи.
+        .overlay(alignment: .topTrailing) {
+            HeartsBadgeView()
+                .padding(.trailing, 16)
+                .padding(.top, 8)
+        }
         .task {
             await syncWidgetWords()
             NotificationManager.requestAuthorizationIfNeeded()
@@ -98,7 +109,13 @@ struct MainTabView: View {
     private func syncWidgetWords() async {
         guard let words = try? await getAllWordsUseCase.execute(), !words.isEmpty else { return }
         let entries = words.map {
-            WidgetWordEntry(id: $0.id, term: $0.term, translation: $0.translation, imageAsset: $0.imageAsset)
+            WidgetWordEntry(
+                id: $0.id,
+                term: $0.term,
+                translation: $0.translation,
+                imageAsset: $0.imageAsset,
+                transcriptionUk: $0.phonetic.map { IPACyrillicTranscriber.transcribe($0) }
+            )
         }
         WidgetWordsStore.save(entries)
         WidgetCenter.shared.reloadTimelines(ofKind: "LifeWordWidget")

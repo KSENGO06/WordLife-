@@ -31,3 +31,9 @@ _edit_*.py
 # Temporary folders
 _to_delete/
 _tmp_*/
+
+# Local backups and working files
+_audit/
+Claude outputs/
+__pycache__/
+*.pyc

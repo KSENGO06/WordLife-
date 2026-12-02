@@ -9,6 +9,10 @@ final class TranslationCheckViewModel {
 
     var isFinished = false
     var currentOptions: [Word] = []
+    /// Номер спроби — зростає з кожним answer(), щоб .id() у View завжди
+    /// змінювався і скидав стан вправи, навіть коли те саме (останнє) слово
+    /// повертається в чергу після неправильної відповіді.
+    private(set) var attemptToken = 0
 
     init(words: [Word], direction: TranslationDirection, resumingIds: [String]? = nil) {
         self.allWords = words
@@ -39,6 +43,7 @@ final class TranslationCheckViewModel {
 
     func answer(isCorrect: Bool) {
         guard !queue.isEmpty else { return }
+        attemptToken += 1
         let word = queue.removeFirst()
         if isCorrect {
             if queue.isEmpty { isFinished = true }

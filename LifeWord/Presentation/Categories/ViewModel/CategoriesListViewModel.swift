@@ -47,7 +47,7 @@ final class CategoriesListViewModel {
                 wordCounts[category.id] = words.count
             }
         } catch {
-            errorMessage = "Couldn't load categories"
+            errorMessage = "Не вдалося завантажити категорії"
         }
         isLoading = false
     }

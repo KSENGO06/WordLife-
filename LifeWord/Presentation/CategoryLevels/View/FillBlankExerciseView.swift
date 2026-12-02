@@ -54,7 +54,7 @@ struct FillBlankExerciseView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                ExerciseTitleLabel(text: "Fill in the blank")
+                ExerciseTitleLabel(text: "Заповни пропуск")
                 Spacer()
 
                 if !isChecked {
@@ -108,7 +108,7 @@ struct FillBlankExerciseView: View {
             }
             .padding(.horizontal, 20)
             Spacer()
-            Button(isChecked ? "Continue" : "Check") {
+            Button(isChecked ? "Далі" : "Перевірити") {
                 if isChecked {
                     onAnswer(matches(selected, correctAnswer))
                 } else {
@@ -122,19 +122,19 @@ struct FillBlankExerciseView: View {
         }
         .onAppear {
             options = exercise.blankOptions.shuffled()
-            hintsRemaining = HintsManager.shared.remainingHints(for: categoryId)
+            hintsRemaining = HintsManager.shared.remainingHints()
         }
         .sheet(isPresented: $showHintsLimitSheet) {
-            LimitReachedSheetView(kind: .hints(categoryId: categoryId))
+            LimitReachedSheetView(kind: .hints)
         }
     }
  
     private func useHint() {
-        guard HintsManager.shared.useHint(for: categoryId) else {
+        guard HintsManager.shared.useHint() else {
             showHintsLimitSheet = true
             return
         }
-        hintsRemaining = HintsManager.shared.remainingHints(for: categoryId)
+        hintsRemaining = HintsManager.shared.remainingHints()
         withAnimation {
             showHint = true
         }

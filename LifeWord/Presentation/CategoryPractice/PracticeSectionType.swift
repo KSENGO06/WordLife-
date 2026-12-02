@@ -9,13 +9,13 @@ enum PracticeSectionType: String, Identifiable, CaseIterable {
 
     var title: String {
         switch self {
-        case .checkNative: return "Translate to Ukrainian"
-        case .checkTarget: return "Translate to English"
-        case .matching: return "Matching"
+        case .checkNative: return "Переклад на українську"
+        case .checkTarget: return "Переклад на англійську"
+        case .matching: return "Підбір пар"
         }
     }
 
-    var subtitle: String { "Expand your vocabulary" }
+    var subtitle: String { "Розширюй словниковий запас" }
 
     /// Custom icon to drop into Assets.xcassets (falls back to an SF Symbol until it's there).
     var iconAssetName: String { "exercise_\(rawValue)" }

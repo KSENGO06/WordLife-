@@ -23,15 +23,15 @@ struct HomeView: View {
     @State private var showStreakCelebration = false
 
     private static let encouragingPhrases = [
-        "You're doing great!",
-        "One word at a time!",
-        "Keep that streak alive!",
-        "Learning looks good on you.",
-        "Small steps, big progress.",
-        "Proud of you for showing up!",
-        "Let's learn something new!",
-        "Every word counts.",
-        "Your future self says thanks."
+        "У тебе чудово виходить!",
+        "Крок за кроком!",
+        "Тримай свою серію!",
+        "Навчання тобі личить.",
+        "Маленькі кроки — великий прогрес.",
+        "Молодець, що не пропускаєш!",
+        "Вивчимо щось нове!",
+        "Кожне слово має значення.",
+        "Майбутній ти кажеш дякую."
     ]
 
     init(getAllWordsUseCase: GetAllWordsUseCase,
@@ -86,11 +86,11 @@ struct HomeView: View {
 
     private var greetingSubtitle: String {
         if ActivityManager.shared.isDailyGoalMet {
-            "You crushed today's goal. Nicely done!"
+            "Ти виконав сьогоднішню ціль. Чудова робота!"
         } else if ActivityManager.shared.streakCount > 0 {
-            "Keep it up! Keep learning."
+            "Так тримати! Продовжуй навчатись."
         } else {
-            "Ready to learn something new?"
+            "Готовий вивчити щось нове?"
         }
     }
 
@@ -107,14 +107,14 @@ struct HomeView: View {
 
     private var routeHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(firstName.isEmpty ? "Small steps that add up to a language." : "Hi, \(firstName)! Small steps that add up to a language.")
+            Text(firstName.isEmpty ? "Маленькі кроки, що складаються в мову." : "Привіт, \(firstName)! Маленькі кроки, що складаються в мову.")
                 .font(.appTitleL)
         }
     }
 
     private var dayBadgeText: String {
         let streak = ActivityManager.shared.streakCount
-        return streak > 0 ? "Day \(streak)" : "Let's start"
+        return streak > 0 ? "День \(streak)" : "Починаємо"
     }
 
     private var dayCard: some View {
@@ -141,7 +141,7 @@ struct HomeView: View {
                     .font(.appTitleM)
                     .lineLimit(2)
 
-                Text("\(ActivityManager.shared.sectionsCompletedTotal) exercises completed so far")
+                Text("\(ActivityManager.shared.sectionsCompletedTotal) вправ виконано на даний момент")
                     .font(.appBodySmall)
                     .foregroundStyle(.secondary)
             }
@@ -191,7 +191,7 @@ struct HomeView: View {
     /// Талісман реагує на дотик: підстрибує і показує підбадьорливу фразу у
     /// спливаючій бульбашці на кілька секунд.
     private func tapMascot() {
-        encouragingPhrase = Self.encouragingPhrases.randomElement() ?? "You're doing great!"
+        encouragingPhrase = Self.encouragingPhrases.randomElement() ?? "У тебе чудово виходить!"
 
         withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) {
             mascotBounce = true
@@ -270,10 +270,10 @@ struct HomeView: View {
 
         routeNode(status: met ? .done : .active) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Today's goal")
+                Text("Сьогоднішня ціль")
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
-                Text(met ? "Goal reached — nice work!" : "\(done) / \(goal) exercises")
+                Text(met ? "Ціль досягнуто — чудова робота!" : "\(done) / \(goal) вправ")
                     .font(.appHeadline)
             }
             .padding(14)
@@ -304,7 +304,7 @@ struct HomeView: View {
                         .frame(height: 86)
                 }
                 .overlay(alignment: .topLeading) {
-                    Text(ActivityManager.shared.lastCategoryId == nil ? "TRY THIS" : "CONTINUE LEARNING")
+                    Text(ActivityManager.shared.lastCategoryId == nil ? "СПРОБУЙ ЦЕ" : "ПРОДОВЖИТИ НАВЧАННЯ")
                         .font(.appCaption2)
                         .fontWeight(.bold)
                         .foregroundStyle(.white)
@@ -333,12 +333,12 @@ struct HomeView: View {
                         .frame(height: 5)
                     }
                     HStack {
-                        Text(progress > 0 ? "\(Int((progress * 100).rounded()))% complete" : "Not started yet")
+                        Text(progress > 0 ? "\(Int((progress * 100).rounded()))% виконано" : "Ще не розпочато")
                             .font(.appCaption)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
                         HStack(spacing: 4) {
-                            Text(progress > 0 ? "Resume" : "Start lesson")
+                            Text(progress > 0 ? "Продовжити" : "Почати урок")
                                 .font(.appButton)
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 12, weight: .bold))
@@ -376,7 +376,7 @@ struct HomeView: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Word of the day")
+                Text("Слово дня")
                     .font(.appCaption)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 12) {

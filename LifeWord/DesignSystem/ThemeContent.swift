@@ -12,27 +12,28 @@ enum ThemeContent {
     }
 
     private static let entries: [String: Entry] = [
-        "home": Entry(title: "At Home", subtitle: "Words for your home and everyday life.", symbolName: "house.fill"),
-        "doctor": Entry(title: "Health", subtitle: "Words for self-care and understanding healthcare.", symbolName: "cross.case.fill"),
-        "food": Entry(title: "Food & Drinks", subtitle: "Words about food, dishes, and drinks.", symbolName: "fork.knife"),
-        "outside": Entry(title: "Around Town", subtitle: "Words about your yard, housing, and getting around the city.", symbolName: "map.fill"),
-        "character-emotions": Entry(title: "Character & Emotions", subtitle: "Words about personality, emotions, and future plans.", symbolName: "face.smiling.fill"),
-        "kids": Entry(title: "Kids", subtitle: "Words about pregnancy, babies, and children's things.", symbolName: "figure.2.and.child.holdinghands"),
-        "family": Entry(title: "People & Relationships", subtitle: "Words about family and relationships.", symbolName: "person.2.fill"),
-        "work": Entry(title: "Work & Career", subtitle: "Words about the office, job titles, and careers.", symbolName: "briefcase.fill"),
-        "education": Entry(title: "Education", subtitle: "Words about learning and school.", symbolName: "book.fill"),
-        "travel": Entry(title: "Travel", subtitle: "Words about transportation and travel.", symbolName: "airplane"),
-        "technology": Entry(title: "Technology", subtitle: "Words about gadgets and the internet.", symbolName: "desktopcomputer"),
-        "money": Entry(title: "Shopping & Money", subtitle: "Words about shopping and finances.", symbolName: "cart.fill"),
-        "nature": Entry(title: "Nature", subtitle: "Words about the environment and nature.", symbolName: "leaf.fill"),
-        "weather": Entry(title: "Weather", subtitle: "Words about weather and seasons.", symbolName: "cloud.sun.fill"),
-        "sport": Entry(title: "Sports", subtitle: "Words about sports and physical activity.", symbolName: "figure.run"),
-        "hobbies": Entry(title: "Hobbies & Leisure", subtitle: "Words about hobbies and free time.", symbolName: "gamecontroller.fill"),
-        "entertainment": Entry(title: "Entertainment", subtitle: "Words about movies, music, and media.", symbolName: "tv.fill"),
-        "fashion": Entry(title: "Clothing & Style", subtitle: "Words about clothing and fashion.", symbolName: "tshirt.fill"),
-        "time": Entry(title: "Time & Planning", subtitle: "Words about time, schedules, and plans.", symbolName: "clock.fill"),
-        "law": Entry(title: "Law & Society", subtitle: "Words about laws and society.", symbolName: "building.columns.fill"),
-        "communication": Entry(title: "Communication", subtitle: "Words about communication and thoughts.", symbolName: "bubble.left.and.bubble.right.fill"),
+        "daily-life": Entry(title: "Повсякденне життя", subtitle: "Базові слова про щоденну рутину.", symbolName: "sunrise.fill"),
+        "home": Entry(title: "Дім", subtitle: "Слова про домівку і повсякденне життя.", symbolName: "house.fill"),
+        "doctor": Entry(title: "Здоров’я", subtitle: "Слова про самопочуття та медицину.", symbolName: "cross.case.fill"),
+        "food": Entry(title: "Їжа та напої", subtitle: "Слова про їжу, страви та напої.", symbolName: "fork.knife"),
+        "outside": Entry(title: "У місті", subtitle: "Слова про двір, житло та пересування містом.", symbolName: "map.fill"),
+        "character-emotions": Entry(title: "Характер та емоції", subtitle: "Слова про особистість, емоції та плани на майбутнє.", symbolName: "face.smiling.fill"),
+        "kids": Entry(title: "Діти", subtitle: "Слова про вагітність, малюків та дитячі речі.", symbolName: "figure.2.and.child.holdinghands"),
+        "family": Entry(title: "Люди та стосунки", subtitle: "Слова про сім’ю та стосунки.", symbolName: "person.2.fill"),
+        "work": Entry(title: "Робота та кар’єра", subtitle: "Слова про офіс, посади та кар’єру.", symbolName: "briefcase.fill"),
+        "education": Entry(title: "Освіта", subtitle: "Слова про навчання та школу.", symbolName: "book.fill"),
+        "travel": Entry(title: "Подорожі", subtitle: "Слова про транспорт та подорожі.", symbolName: "airplane"),
+        "technology": Entry(title: "Технології", subtitle: "Слова про гаджети та інтернет.", symbolName: "desktopcomputer"),
+        "money": Entry(title: "Покупки та гроші", subtitle: "Слова про покупки та фінанси.", symbolName: "cart.fill"),
+        "nature": Entry(title: "Природа", subtitle: "Слова про довкілля та природу.", symbolName: "leaf.fill"),
+        "weather": Entry(title: "Погода", subtitle: "Слова про погоду та пори року.", symbolName: "cloud.sun.fill"),
+        "sport": Entry(title: "Спорт", subtitle: "Слова про спорт та фізичну активність.", symbolName: "figure.run"),
+        "hobbies": Entry(title: "Хобі та відпочинок", subtitle: "Слова про хобі та вільний час.", symbolName: "gamecontroller.fill"),
+        "entertainment": Entry(title: "Розваги", subtitle: "Слова про фільми, музику та медіа.", symbolName: "tv.fill"),
+        "fashion": Entry(title: "Одяг та стиль", subtitle: "Слова про одяг та моду.", symbolName: "tshirt.fill"),
+        "time": Entry(title: "Час та планування", subtitle: "Слова про час, розклади та плани.", symbolName: "clock.fill"),
+        "law": Entry(title: "Закон та суспільство", subtitle: "Слова про закони та суспільство.", symbolName: "building.columns.fill"),
+        "communication": Entry(title: "Спілкування", subtitle: "Слова про спілкування та думки.", symbolName: "bubble.left.and.bubble.right.fill"),
     ]
 
     /// Looks up the Ukrainian copy for a theme id. Falls back to the theme's
@@ -42,7 +43,7 @@ enum ThemeContent {
     static func entry(for themeId: String, fallbackName: String) -> Entry {
         entries[themeId] ?? Entry(
             title: fallbackName,
-            subtitle: "Words about \(fallbackName).",
+            subtitle: "Слова про \(fallbackName).",
             symbolName: "square.grid.2x2.fill"
         )
     }

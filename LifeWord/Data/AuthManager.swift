@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import AuthenticationServices
 import FirebaseAuth
 import FirebaseCore
 import GoogleSignIn
@@ -16,15 +17,13 @@ enum AuthError: LocalizedError {
     case nameEmpty
     case emailEmpty
     case passwordTooShort
-    case appleNotConfiguredYet
     case firebase(String)
 
     var errorDescription: String? {
         switch self {
-        case .nameEmpty: return "Enter your name."
-        case .emailEmpty: return "Enter your email."
-        case .passwordTooShort: return "Password must be at least 6 characters."
-        case .appleNotConfiguredYet: return "Apple Sign-In isn't set up yet — coming in a future update."
+        case .nameEmpty: return "Введи своє ім'я."
+        case .emailEmpty: return "Введи свою електронну пошту."
+        case .passwordTooShort: return "Пароль має містити щонайменше 6 символів."
         case .firebase(let message): return message
         }
     }
@@ -37,17 +36,19 @@ enum AuthError: LocalizedError {
 /// Вхід через Google (`signInWithGoogle`) — реалізований по-справжньому,
 /// через GoogleSignIn SDK + Firebase-креденшл.
 ///
-/// Вхід через Apple (`signInWithApple`) поки що НЕ реалізований по суті —
-/// кнопка в інтерфейсі вже є, але Ксені спершу потрібен Apple Developer
-/// акаунт і ввімкнена можливість "Sign In with Apple" в Xcode. Коли вони
-/// з'являться — тут підключається ASAuthorizationAppleIDProvider і
-/// Firebase OAuthProvider(providerID: "apple.com").
+/// Вхід через Apple (`signInWithApple`) — так само по-справжньому, через
+/// AppleSignInCoordinator (загортає ASAuthorizationController в async) +
+/// Firebase OAuthProvider.appleCredential. Запрацює на пристрої лише
+/// після того, як в Xcode (Signing & Capabilities) додано можливість
+/// "Sign In with Apple" — для цього потрібен активний Apple Developer
+/// акаунт із прив'язаною командою (Team).
 @Observable
 final class AuthManager: NSObject {
     static let shared = AuthManager()
 
     private(set) var currentUser: AppUser?
     private var handle: AuthStateDidChangeListenerHandle?
+    private let appleSignInCoordinator = AppleSignInCoordinator()
 
     private override init() {
         super.init()
@@ -103,10 +104,40 @@ final class AuthManager: NSObject {
         }
     }
 
-    /// Заглушка: кнопка "Увійти через Apple" вже показується користувачу,
-    /// але сам флоу свідомо не реалізований, поки немає Apple Developer ID.
+    /// Реальний вхід через Apple: системний екран Apple видає ASAuthorizationAppleIDCredential
+    /// з identity-токеном, який разом з nonce передається в Firebase
+    /// (OAuthProvider.appleCredential) — Firebase сам створює або
+    /// підвантажує акаунт, так само, як signInWithGoogle.
+    @MainActor
     func signInWithApple() async throws {
-        throw AuthError.appleNotConfiguredYet
+        do {
+            let (credential, rawNonce) = try await appleSignInCoordinator.performSignIn()
+            guard let appleIDToken = credential.identityToken,
+                  let idTokenString = String(data: appleIDToken, encoding: .utf8) else {
+                throw AuthError.firebase("Не вдалось отримати токен Apple ID.")
+            }
+            let firebaseCredential = OAuthProvider.appleCredential(
+                withIDToken: idTokenString,
+                rawNonce: rawNonce,
+                fullName: credential.fullName
+            )
+            let authResult = try await Auth.auth().signIn(with: firebaseCredential)
+            // Apple дає ім'я лише при ПЕРШОМУ вході з цим Apple ID — при
+            // повторних signIn credential.fullName буде nil, тож довіряємо
+            // Firebase displayName (він його вже запам'ятав з першого разу).
+            let appleFullName = [credential.fullName?.givenName, credential.fullName?.familyName]
+                .compactMap { $0 }
+                .joined(separator: " ")
+            currentUser = AppUser(
+                uid: authResult.user.uid,
+                email: authResult.user.email ?? credential.email ?? "",
+                displayName: authResult.user.displayName ?? (appleFullName.isEmpty ? "" : appleFullName)
+            )
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            // Людина сама закрила системний екран Apple — не показуємо помилку.
+        } catch {
+            throw AuthError.firebase(Self.message(for: error))
+        }
     }
 
     /// Реальний вхід через Google: GoogleSignIn показує системний екран
@@ -115,12 +146,12 @@ final class AuthManager: NSObject {
     @MainActor
     func signInWithGoogle() async throws {
         guard let rootViewController = Self.rootViewController() else {
-            throw AuthError.firebase("Couldn't open the sign-in window.")
+            throw AuthError.firebase("Не вдалось відкрити вікно входу.")
         }
         do {
             let googleResult = try await GIDSignIn.sharedInstance.signIn(withPresenting: rootViewController)
             guard let idToken = googleResult.user.idToken?.tokenString else {
-                throw AuthError.firebase("Couldn't get a Google token.")
+                throw AuthError.firebase("Не вдалось отримати токен Google.")
             }
             let credential = GoogleAuthProvider.credential(
                 withIDToken: idToken,
@@ -159,18 +190,65 @@ final class AuthManager: NSObject {
     /// непомітно повторно авторизувати. Після успішного видалення чистимо
     /// всі локальні дані (UserDefaults застосунку + App Group для віджета),
     /// щоб на пристрої не лишилось жодного сліду акаунту.
+    /// Чи треба спитати пароль перед видаленням (акаунт з поштою/паролем)
+    var deletionNeedsPassword: Bool {
+        guard let user = Auth.auth().currentUser else { return false }
+        let providers = user.providerData.map(\.providerID)
+        return providers.contains("password") && !providers.contains("apple.com")
+    }
+
+    /// Firebase дозволяє видалення лише після свіжого входу, тому спершу
+    /// підтверджуємо вхід: пароль, Google або Apple (Face ID). Для Apple
+    /// заодно відкликаємо токен (вимога Apple 5.1.1(v)).
     @MainActor
-    func deleteAccount() async throws {
+    func deleteAccount(password: String? = nil) async throws {
         guard let user = Auth.auth().currentUser else { return }
+        let providers = user.providerData.map(\.providerID)
         do {
+            if providers.contains("apple.com") {
+                let (credential, rawNonce) = try await appleSignInCoordinator.performSignIn()
+                guard let tokenData = credential.identityToken,
+                      let token = String(data: tokenData, encoding: .utf8) else {
+                    throw AuthError.firebase("Не вдалось підтвердити вхід через Apple. Спробуй ще раз.")
+                }
+                let oauth = OAuthProvider.appleCredential(withIDToken: token, rawNonce: rawNonce, fullName: nil)
+                try await user.reauthenticate(with: oauth)
+                if let codeData = credential.authorizationCode,
+                   let code = String(data: codeData, encoding: .utf8) {
+                    try? await Auth.auth().revokeToken(withAuthorizationCode: code)
+                }
+            } else if providers.contains("password"), let email = user.email {
+                guard let password, !password.isEmpty else {
+                    throw AuthError.firebase("Введи пароль, щоб підтвердити.")
+                }
+                let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+                try await user.reauthenticate(with: credential)
+            } else if providers.contains("google.com") {
+                guard let root = Self.rootViewController() else {
+                    throw AuthError.firebase("Не вдалось відкрити вікно входу.")
+                }
+                let google = try await GIDSignIn.sharedInstance.signIn(withPresenting: root)
+                guard let idToken = google.user.idToken?.tokenString else {
+                    throw AuthError.firebase("Не вдалось отримати токен Google.")
+                }
+                let credential = GoogleAuthProvider.credential(withIDToken: idToken,
+                                                               accessToken: google.user.accessToken.tokenString)
+                try await user.reauthenticate(with: credential)
+            }
             try await user.delete()
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            throw CancellationError()
+        } catch let error as AuthError {
+            throw error
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
-            let nsError = error as NSError
-            if let code = AuthErrorCode(rawValue: nsError.code), code == .requiresRecentLogin {
-                throw AuthError.firebase("For your security, please sign out, sign in again, and then delete your account.")
+            if (error as NSError).domain == "com.google.GIDSignIn", (error as NSError).code == GIDSignInError.canceled.rawValue {
+                throw CancellationError()
             }
             throw AuthError.firebase(Self.message(for: error))
         }
+        GIDSignIn.sharedInstance.signOut()
         Self.wipeAllLocalData()
         currentUser = nil
     }
@@ -178,8 +256,8 @@ final class AuthManager: NSObject {
     /// Прибирає геть усі локальні дані застосунку: прогрес, стрік, серця,
     /// підказки, аватарку, акцент озвучки, прапорець підписки — буквально
     /// все, що колись записав UserDefaults.standard (ключі динамічні —
-    /// напр. HintsManager/CategoryProgressStore створюють окремий ключ на
-    /// кожну категорію, тож перелічувати їх поіменно нереально; натомість
+    /// напр. CategoryProgressStore створює окремий ключ на кожну
+    /// категорію, тож перелічувати їх поіменно нереально; натомість
     /// чистимо весь "домен" застосунку одним проходом). Також чистимо
     /// App Group, яким користується віджет домашнього екрана.
     private static func wipeAllLocalData() {
@@ -197,21 +275,21 @@ final class AuthManager: NSObject {
     private static func message(for error: Error) -> String {
         let nsError = error as NSError
         guard let code = AuthErrorCode(rawValue: nsError.code) else {
-            return "Something went wrong. Please try again."
+            return "Щось пішло не так. Спробуй ще раз."
         }
         switch code {
         case .emailAlreadyInUse:
-            return "An account with this email already exists."
+            return "Акаунт з такою поштою вже існує."
         case .invalidEmail:
-            return "Enter a valid email address."
+            return "Введи дійсну електронну пошту."
         case .weakPassword:
-            return "This password is too weak — choose another one."
+            return "Цей пароль занадто простий — вибери інший."
         case .wrongPassword, .userNotFound, .invalidCredential:
-            return "Incorrect email or password."
+            return "Невірна пошта або пароль."
         case .networkError:
-            return "No internet connection."
+            return "Немає з'єднання з інтернетом."
         default:
-            return "Something went wrong. Please try again."
+            return "Щось пішло не так. Спробуй ще раз."
         }
     }
 }

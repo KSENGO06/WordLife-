@@ -6,11 +6,19 @@ struct SentenceChoiceSectionView: View {
     let audioPlayer: AudioPlayer
     let onComplete: () -> Void
     let onExit: ([String]) -> Void
+    /// Викликається одразу після КОЖНОЇ відповіді — щоб прогрес зберігався
+    /// миттєво, а не лише при явному виході (інакше він губиться, якщо
+    /// застосунок завершиться системою на екрані "Закінчились серця").
+    var onProgress: ([String]) -> Void = { _ in }
 
     @State private var didFinishOrExit = false
     @State private var showHeartsLimitSheet = false
+    /// Номер спроби, що зростає з кожним handleAnswer() — щоб .id() нижче
+    /// завжди змінювався і SwiftUI скидав стан вправи, навіть коли та сама
+    /// (остання) вправа повертається в чергу після неправильної відповіді.
+    @State private var attemptToken = 0
 
-    init(exercises: [SentenceChoiceExercise], resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void) {
+    init(exercises: [SentenceChoiceExercise], resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void, onProgress: @escaping ([String]) -> Void = { _ in }) {
         self.totalCount = exercises.count
         if let resumingIds {
             let byId = Dictionary(uniqueKeysWithValues: exercises.map { ($0.id, $0) })
@@ -21,6 +29,7 @@ struct SentenceChoiceSectionView: View {
         self.audioPlayer = audioPlayer
         self.onComplete = onComplete
         self.onExit = onExit
+        self.onProgress = onProgress
     }
 
     private var progress: Double {
@@ -44,7 +53,7 @@ struct SentenceChoiceSectionView: View {
                 SentenceChoiceExerciseView(exercise: exercise, audioPlayer: audioPlayer) { isCorrect in
                     handleAnswer(isCorrect)
                 }
-                .id(exercise.id)
+                .id("\(exercise.id)_\(attemptToken)")
             }
         }
         .padding(.top, 24)
@@ -56,13 +65,19 @@ struct SentenceChoiceSectionView: View {
 
     private func handleAnswer(_ isCorrect: Bool) {
         guard !queue.isEmpty else { return }
-        queue.removeFirst()
+        attemptToken += 1
+        let exercise = queue.removeFirst()
         if !isCorrect {
             HeartsManager.shared.loseHeart()
+            // Як і в інших вправах (слова, речення) — неправильну відповідь
+            // повертаємо в кінець черги, щоб користувач повторив її пізніше,
+            // а не просто "втрачав" цю помилку назавжди.
+            queue.append(exercise)
         }
+        onProgress(queue.map { $0.id })
         if queue.isEmpty {
             finish()
-        } else if HeartsManager.shared.hearts == 0 {
+        } else if !HeartsManager.shared.canPractice {
             showHeartsLimitSheet = true
         }
     }

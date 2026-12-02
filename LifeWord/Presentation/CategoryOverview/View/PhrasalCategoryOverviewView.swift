@@ -31,7 +31,6 @@ struct PhrasalCategoryOverviewView: View {
     @State private var pendingTapPoint: CGPoint? = nil
     @State private var showWordPicker = false
     @State private var wordSearch = ""
-
     /// Слова категорії, відфільтровані пошуком у списку вибору.
     private var filteredWords: [Word] {
         guard !wordSearch.isEmpty else { return words }
@@ -145,9 +144,18 @@ struct PhrasalCategoryOverviewView: View {
 
                             VStack(spacing: 12) {
                                 NavigationLink {
-                                    WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer)
+                                    WordCardsView(categoryId: categoryId, getWordsUseCase: getWordsUseCase, audioPlayer: audioPlayer, practiceDestination: {
+                                        AnyView(PhrasalCategoryPracticeView(
+                                            categoryId: categoryId,
+                                            categoryName: categoryName,
+                                            words: words,
+                                            translationExercises: translationExercises,
+                                            clozeExercise: clozeExercise,
+                                            audioPlayer: audioPlayer
+                                        ))
+                                    })
                                 } label: {
-                                    Text("Learn words")
+                                    Text("Вивчити слова")
                                 }
                                 .buttonStyle(.primary)
                                 NavigationLink {
@@ -160,14 +168,14 @@ struct PhrasalCategoryOverviewView: View {
                                         audioPlayer: audioPlayer
                                     )
                                 } label: {
-                                    Text("Practice")
+                                    Text("Практика")
                                 }
                                 .buttonStyle(.secondary)
                             }
                         }
                         .padding()
 
-                        #if DEBUG
+                        #if DEV_TOOLS
                         if showMarkingTool {
                             markingPanel
                                 .padding()
@@ -179,7 +187,7 @@ struct PhrasalCategoryOverviewView: View {
                 .ignoresSafeArea(edges: .top)
             }
         }
-        .navigationTitle("Phrasal Verbs")
+        .navigationTitle("Фразові дієслова")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(isPresented: $showWordPicker) {
@@ -259,7 +267,7 @@ struct PhrasalCategoryOverviewView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
-    #if DEBUG
+    #if DEV_TOOLS
     /// DEBUG-only панель розмітки: перемикач режиму, підказка, яке слово зараз ставимо,
     /// і кнопки копіювання/скидання. Прибирається з релізної збірки автоматично.
     private var markingPanel: some View {
@@ -333,7 +341,7 @@ struct PhrasalCategoryOverviewView: View {
             translationExercises = try await getTranslationExercisesUseCase.execute(categoryId: categoryId, words: words)
             clozeExercise = try await getClozeExerciseUseCase.execute(categoryId: categoryId)
         } catch {
-            errorMessage = "Couldn't load category"
+            errorMessage = "Не вдалося завантажити категорію"
         }
         isLoading = false
     }

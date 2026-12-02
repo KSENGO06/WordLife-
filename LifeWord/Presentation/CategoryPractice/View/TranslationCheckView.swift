@@ -7,12 +7,19 @@ struct TranslationCheckView: View {
     let audioPlayer: AudioPlayer
     let onComplete: () -> Void
     let onExit: ([String]) -> Void
+    /// Викликається одразу після КОЖНОЇ відповіді (а не лише при виході) —
+    /// щоб прогрес "які слова ще лишились" зберігався миттєво і не губився,
+    /// якщо застосунок закриється/завершиться системою (наприклад коли
+    /// користувач просто згортає застосунок на екрані "Закінчились серця"
+    /// замість того щоб явно його закрити).
+    var onProgress: ([String]) -> Void = { _ in }
 
-    init(words: [Word], direction: TranslationDirection, resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void) {
+    init(words: [Word], direction: TranslationDirection, resumingIds: [String]? = nil, audioPlayer: AudioPlayer, onComplete: @escaping () -> Void, onExit: @escaping ([String]) -> Void, onProgress: @escaping ([String]) -> Void = { _ in }) {
         _viewModel = State(wrappedValue: TranslationCheckViewModel(words: words, direction: direction, resumingIds: resumingIds))
         self.audioPlayer = audioPlayer
         self.onComplete = onComplete
         self.onExit = onExit
+        self.onProgress = onProgress
     }
 
     var body: some View {
@@ -36,13 +43,14 @@ struct TranslationCheckView: View {
                         audioPlayer: audioPlayer
                     ) { isCorrect in
                         viewModel.answer(isCorrect: isCorrect)
+                        onProgress(viewModel.remainingIds)
                         if viewModel.isFinished {
                             finish()
-                        } else if HeartsManager.shared.hearts == 0 {
+                        } else if !HeartsManager.shared.canPractice {
                             showHeartsLimitSheet = true
                         }
                     }
-                    .id(word.id)
+                    .id("\(word.id)_\(viewModel.attemptToken)")
                     Spacer()
                 }
                 .padding(.top, 24)

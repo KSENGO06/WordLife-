@@ -11,6 +11,10 @@ struct Category: Identifiable, Codable {
     let order: Int
     let themeId: String
     let type: CategoryType?
+    /// true for a category added recently enough to still show a "NEW" badge
+    /// (SeenCategoriesManager clears it after the user opens the category
+    /// once). Optional/nil for all older categories in content.json.
+    let isNew: Bool?
     var isPhrasalVerbs: Bool { type == .phrasalVerbs }
 }
 enum CategoryType: String, Codable {

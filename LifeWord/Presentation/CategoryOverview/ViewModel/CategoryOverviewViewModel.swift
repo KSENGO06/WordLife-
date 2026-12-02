@@ -27,7 +27,7 @@ final class CategoryOverviewViewModel {
             words = try await wordsResult
             scene = try await sceneResult
         } catch {
-            errorMessage = "Failed to load category"
+            errorMessage = "Не вдалося завантажити категорію"
         }
         isLoading = false
     }

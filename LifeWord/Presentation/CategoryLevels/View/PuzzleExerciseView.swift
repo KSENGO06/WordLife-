@@ -19,7 +19,7 @@ struct PuzzleExerciseView: View {
  
     var body: some View {
         SentenceBuilderView(
-            title: "Build the phrase",
+            title: "Склади фразу",
             promptText: promptText,
             correctTokens: correctTokens,
             decoys: decoys,

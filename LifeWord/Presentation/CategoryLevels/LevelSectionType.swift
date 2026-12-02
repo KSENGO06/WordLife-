@@ -11,19 +11,19 @@ enum LevelSectionType: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .puzzleTarget: return "Puzzle in English"
-        case .puzzleNative: return "Puzzle in Ukrainian"
-        case .listening: return "Listening"
-        case .fillBlank: return "Quiz"
-        case .sentenceChoice: return "Correct Sentences"
+        case .puzzleTarget: return "Пазл англійською"
+        case .puzzleNative: return "Пазл українською"
+        case .listening: return "Аудіювання"
+        case .fillBlank: return "Вікторина"
+        case .sentenceChoice: return "Правильні речення"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .fillBlank: return "Fill in the blank"
-        case .sentenceChoice: return "Choose the correct options"
-        default: return "Build the sentence"
+        case .fillBlank: return "Заповни пропуск"
+        case .sentenceChoice: return "Вибери правильні варіанти"
+        default: return "Склади речення"
         }
     }
 
